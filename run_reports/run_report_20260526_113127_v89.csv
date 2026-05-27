@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,avg_pick_cycle_s,final_clear_scan_s,refill_pause_s,clear_reason
+v89,2026-05-26T11:31:27,USER_INTERRUPTED,,13,6,4,3,0,54.23,49.209,0.0,0.0,用户手动中断任务

@@ -1,0 +1,376 @@
+2026-05-24T17:10:22 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:10:22 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:10:22 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:10:22 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:10:27 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:10:27 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:10:29 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:10:29 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:10:29 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:10:29 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:10:30 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:10:30 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:10:34 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:10:34 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:11:07 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:07 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:11:11 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:11 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:11:12 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:12 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:11:17 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:17 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:11:18 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:18 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:11:18 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:18 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:11:19 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:19 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:11:23 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:23 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:11:56 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:11:56 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:12:00 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:00 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:00 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:00 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:05 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:05 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:07 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:07 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:07 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:07 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:08 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:08 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:12 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:12 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:45 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:45 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:50 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:50 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:50 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:50 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:55 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:55 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:56 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:56 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:57 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:57 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:12:58 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:12:58 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:13:02 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:02 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:13:35 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:35 wrist direct failed arm=right: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandRightColor: 7>
+2026-05-24T17:13:53 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:53 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:13:53 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:53 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:13:55 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:55 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:13:56 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:56 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:13:57 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:57 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:13:58 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:13:58 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:01 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:01 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:34 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:34 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:44 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:44 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:44 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:44 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:46 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:46 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:47 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:47 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:47 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:47 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:48 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:48 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>
+2026-05-24T17:14:52 direct camera image failed: safe_get_latest_image=safe_get_latest_image() got an unexpected keyword argument 'retry' | get_latest_image=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHeadColor: 8> | img_none
+2026-05-24T17:14:52 wrist direct failed arm=left: safe=safe_get_latest_image() got an unexpected keyword argument 'retry' | get=get_latest_image(): incompatible function arguments. The following argument types are supported:
+    1. (self: agibot_gdk.agibot_gdk.Camera, arg0: agibot_gdk.agibot_gdk.CameraType, arg1: float) -> agibot_gdk.agibot_gdk.Image
+
+Invoked with: <agibot_gdk.agibot_gdk.Camera object at 0xffff6c16fa70>, <CameraType.kHandLeftColor: 6>

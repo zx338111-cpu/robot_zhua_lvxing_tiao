@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,avg_pick_cycle_s,final_clear_scan_s,refill_pause_s,clear_reason
+v89,2026-05-25T17:48:48,STOPPED_BEFORE_CLEAR_CONFIRMED,,11,6,3,2,0,62.023,49.336,0.0,89.643,

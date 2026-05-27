@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,avg_pick_cycle_s,final_clear_scan_s,refill_pause_s,clear_reason
+v89,2026-05-27T08:38:31,EMPTY_RACK_UNCERTAIN,,13,7,4,2,0,51.629,51.629,0.0,0.0,全局复查未发现稳定可信可抓目标，但存在低可信ROI/深度不确定/幽灵候选，需人工确认

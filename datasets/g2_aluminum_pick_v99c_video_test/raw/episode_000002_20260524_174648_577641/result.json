@@ -1,0 +1,71 @@
+{
+  "episode_id": "episode_000002_20260524_174648_577641",
+  "finished_at": "2026-05-24T17:47:34",
+  "duration_s": 45.648,
+  "steps": 87,
+  "image_count_total": 16,
+  "min_steps_warn": false,
+  "result_status": "verified_success",
+  "success": true,
+  "keep_for_training": true,
+  "verify_info": {
+    "same_iou": 0.0,
+    "same_center_dist": 145.09651959988565,
+    "near_count": 0,
+    "best_conf": 0.9014601707458496,
+    "reason": "target_area_clear",
+    "debug_path": "/data/robot_test/verify_debug/v99c_pick002_lower_right_verified_success.jpg",
+    "area_ratio": 1.1746987951807228
+  },
+  "verify_img": "/data/robot_test/verify_debug/v99c_pick002_lower_right_verified_success.jpg",
+  "drop_debug_img": "/data/robot_test/drop_debug/v99c_pick002_lower_right_after_release.jpg",
+  "episode_evidence_images": {
+    "verify_image": "images/100087_verify.jpg",
+    "drop_image": "images/100088_drop.jpg"
+  },
+  "gripper_effort": 22.470588235294116,
+  "quality_grade": "OK",
+  "extra": {
+    "pick": 2,
+    "row": "下排",
+    "arm": "right",
+    "inventory_slot": "lower:px9:y-1",
+    "target_mode": "center"
+  },
+  "episode_quality": {
+    "episode_id": "episode_000002_20260524_174648_577641",
+    "steps": 87,
+    "image_files": 18,
+    "head_image_files": 8,
+    "wrist_image_files": 8,
+    "image_refs": 87,
+    "head_image_refs": 87,
+    "wrist_image_refs": 87,
+    "missing_head_refs": 0,
+    "missing_wrist_refs": 0,
+    "head_image_ref_ratio": 1.0,
+    "wrist_image_ref_ratio": 1.0,
+    "action_nonzero_count": 80,
+    "action_nonzero_ratio": 0.9195,
+    "bad_head_filename": 0,
+    "bad_wrist_filename": 0,
+    "head_source_polluted_count": 0,
+    "wrist_source_missing_count": 0,
+    "source_consistency_ok": true,
+    "steps_ok": true,
+    "head_image_ok": true,
+    "wrist_image_ok": true,
+    "action_ok": true,
+    "image_ok": true,
+    "image_source_last": "copy:/data/robot_test/dashboard/latest_head_color.jpg",
+    "wrist_image_source_last": "copy:/data/robot_test/dashboard/latest_hand_right.jpg",
+    "warn": [
+      "video_missing_or_low_frames",
+      "video_key_frames_low"
+    ],
+    "video_ok": false,
+    "video_frame_count": 34,
+    "video_key_frame_count": 22,
+    "video_key_ok": false
+  }
+}

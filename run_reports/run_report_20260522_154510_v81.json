@@ -1,0 +1,468 @@
+{
+  "version": "v81",
+  "time": "2026-05-22T15:45:10",
+  "final_state": "EMPTY_RACK_UNCERTAIN",
+  "clear_reason": "连续空料复查仍有低可信/幽灵候选，停止无料循环，等待人工复核",
+  "success": 9,
+  "verified": 4,
+  "verified_neighbors": 4,
+  "probable": 1,
+  "fail": 0,
+  "avg_cycle_s": 51.789,
+  "inventory": {
+    "total_slots": 8,
+    "repeat_slots": 1,
+    "by_row": {
+      "下排": 5,
+      "上排": 4
+    },
+    "repeat_slot_ids": [
+      "lower:px7:y2"
+    ]
+  },
+  "batch_summary": {
+    "1": {
+      "slots": 8,
+      "success_like": 9,
+      "by_row": {
+        "下排": 5,
+        "上排": 4
+      }
+    }
+  },
+  "final_clear_scan_result": "",
+  "ai_trace": [
+    {
+      "ts": "15:42:15.938",
+      "module": "UI",
+      "level": "WARN",
+      "message": "LastPick摘要更新失败: name 'robot_active_cycle_s' is not defined"
+    },
+    {
+      "ts": "15:42:18.547",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.934
+      }
+    },
+    {
+      "ts": "15:42:19.651",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9331
+      }
+    },
+    {
+      "ts": "15:42:21.584",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.941
+      }
+    },
+    {
+      "ts": "15:42:23.527",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9338
+      }
+    },
+    {
+      "ts": "15:42:25.664",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9407
+      }
+    },
+    {
+      "ts": "15:42:27.584",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9331
+      }
+    },
+    {
+      "ts": "15:42:29.590",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9349
+      }
+    },
+    {
+      "ts": "15:42:31.781",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9351
+      }
+    },
+    {
+      "ts": "15:42:50.822",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:42:50.837",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=no_detection_after_pick",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0,
+        "dist": null
+      }
+    },
+    {
+      "ts": "15:43:17.567",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px9:y-1 updated status=verified_success",
+      "data": {
+        "slot": "upper:px9:y-1",
+        "status": "verified_success",
+        "batch": 1
+      }
+    },
+    {
+      "ts": "15:43:17.567",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=9 row=上排 arm=right status=verified_success",
+      "data": {
+        "pick": 9,
+        "row": "上排",
+        "arm": "right",
+        "status": "verified_success",
+        "slot": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "15:43:17.567",
+      "module": "UI",
+      "level": "WARN",
+      "message": "LastPick摘要更新失败: name 'robot_active_cycle_s' is not defined"
+    },
+    {
+      "ts": "15:43:23.119",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:43:27.365",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:43:29.610",
+      "module": "SAFETY",
+      "level": "WARN",
+      "message": "UI申请补料：当前动作完成后进入安全位"
+    },
+    {
+      "ts": "15:43:32.641",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:43:37.860",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:43:42.867",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:43:47.754",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:43:52.406",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:43:57.456",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:03.326",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.28 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.2759
+      }
+    },
+    {
+      "ts": "15:44:08.379",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:13.498",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:18.555",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:23.629",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:28.562",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:33.812",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:38.654",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=0 best_conf=0.00 class=aluminum-profile",
+      "data": {
+        "detected": 0,
+        "best_conf": 0.0
+      }
+    },
+    {
+      "ts": "15:44:48.574",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.78 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.7794
+      }
+    },
+    {
+      "ts": "15:44:53.660",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.52 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.522
+      }
+    },
+    {
+      "ts": "15:44:53.669",
+      "module": "EMPTY",
+      "level": "WARN",
+      "message": "GHOST_TARGET_BLOCKED：下排 source=roi_upper_half conf=0.46 depth=1.052 baseX=0.930，不进入抓取",
+      "data": {
+        "source": "roi_upper_half",
+        "conf": 0.457,
+        "depth": 1.052,
+        "bx": 0.9297
+      }
+    },
+    {
+      "ts": "15:44:53.675",
+      "module": "EMPTY",
+      "level": "WARN",
+      "message": "GHOST_TARGET_BLOCKED：下排 source=roi_upper_half conf=0.46 depth=1.052 baseX=0.930，不进入抓取",
+      "data": {
+        "source": "roi_upper_half",
+        "conf": 0.457,
+        "depth": 1.052,
+        "bx": 0.9297
+      }
+    },
+    {
+      "ts": "15:44:58.676",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.51 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.5119
+      }
+    },
+    {
+      "ts": "15:44:58.685",
+      "module": "EMPTY",
+      "level": "WARN",
+      "message": "GHOST_TARGET_BLOCKED：下排 source=roi_upper_half conf=0.51 depth=0.992 baseX=0.892，不进入抓取",
+      "data": {
+        "source": "roi_upper_half",
+        "conf": 0.5119,
+        "depth": 0.992,
+        "bx": 0.8915
+      }
+    },
+    {
+      "ts": "15:44:58.691",
+      "module": "EMPTY",
+      "level": "WARN",
+      "message": "GHOST_TARGET_BLOCKED：下排 source=roi_upper_half conf=0.51 depth=0.992 baseX=0.892，不进入抓取",
+      "data": {
+        "source": "roi_upper_half",
+        "conf": 0.5119,
+        "depth": 0.992,
+        "bx": 0.8915
+      }
+    },
+    {
+      "ts": "15:45:00.631",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.82 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.8222
+      }
+    },
+    {
+      "ts": "15:45:02.631",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.88 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.8798
+      }
+    },
+    {
+      "ts": "15:45:02.647",
+      "module": "EMPTY",
+      "level": "WARN",
+      "message": "EMPTY_RACK_UNCERTAIN: 连续空料复查仍有低可信/幽灵候选，停止无料循环，等待人工复核"
+    },
+    {
+      "ts": "15:45:10.588",
+      "module": "EMPTY",
+      "level": "INFO",
+      "message": "回到安全待机位，停止无料扫描"
+    }
+  ],
+  "current_alarm": {
+    "ts": "15:45:02.647",
+    "level": "WARN",
+    "module": "EMPTY",
+    "message": "EMPTY_RACK_UNCERTAIN: 连续空料复查仍有低可信/幽灵候选，停止无料循环，等待人工复核"
+  },
+  "final_clear_scan_error": "",
+  "refill_pause_total_s": 0.0,
+  "robot_active_avg_cycle_s": 0.0,
+  "quality_summary": {
+    "OK": 4,
+    "OK_WITH_NEIGHBORS": 4,
+    "REVIEW": 1,
+    "NG": 0
+  },
+  "last_pick_summary": {},
+  "main_ghost_blocked": 4,
+  "empty_full_zero_scan_count": 0,
+  "slot_pre_guard": 0
+}

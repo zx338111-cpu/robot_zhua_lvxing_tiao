@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,avg_pick_cycle_s,final_clear_scan_s,refill_pause_s,clear_reason
+v89,2026-05-25T10:21:12,STOPPED_BEFORE_CLEAR_CONFIRMED,,11,5,4,2,0,51.121,51.121,0.0,0.0,连续 6 次候选被库存锁定/重复区域过滤；疑似有料但被保护逻辑拦截，已停止自动循环，等待人工复核

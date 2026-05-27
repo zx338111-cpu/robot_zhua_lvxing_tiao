@@ -1,0 +1,517 @@
+{
+  "script_version": "v89",
+  "batch_id": 1,
+  "reason": "ui_refill_done:20260525_170652_056109",
+  "archived_at": "2026-05-25T17:08:41",
+  "inventory": {
+    "total_slots": 12,
+    "repeat_slots": 0,
+    "by_row": {
+      "下排": 6,
+      "上排": 6
+    },
+    "repeat_slot_ids": []
+  },
+  "inventory_slots": {
+    "lower:px6:y3": {
+      "row": "下排",
+      "slot_id": "lower:px6:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 1,
+      "last_pixel": [
+        243,
+        234
+      ],
+      "last_base": [
+        0.753,
+        0.246,
+        0.811
+      ],
+      "history": [
+        {
+          "pick": 1,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            243,
+            234
+          ],
+          "base": [
+            0.753,
+            0.246,
+            0.811
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px7:y2": {
+      "row": "下排",
+      "slot_id": "lower:px7:y2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 2,
+      "last_pixel": [
+        265,
+        233
+      ],
+      "last_base": [
+        0.759,
+        0.184,
+        0.808
+      ],
+      "history": [
+        {
+          "pick": 2,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            265,
+            233
+          ],
+          "base": [
+            0.759,
+            0.184,
+            0.808
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px10:y-1": {
+      "row": "下排",
+      "slot_id": "lower:px10:y-1",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 3,
+      "last_pixel": [
+        361,
+        231
+      ],
+      "last_base": [
+        0.77,
+        -0.118,
+        0.828
+      ],
+      "history": [
+        {
+          "pick": 3,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            361,
+            231
+          ],
+          "base": [
+            0.77,
+            -0.118,
+            0.828
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px11:y-3": {
+      "row": "下排",
+      "slot_id": "lower:px11:y-3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 4,
+      "last_pixel": [
+        413,
+        231
+      ],
+      "last_base": [
+        0.768,
+        -0.27,
+        0.829
+      ],
+      "history": [
+        {
+          "pick": 4,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            413,
+            231
+          ],
+          "base": [
+            0.768,
+            -0.27,
+            0.829
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px10:y-2": {
+      "row": "下排",
+      "slot_id": "lower:px10:y-2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 5,
+      "last_pixel": [
+        387,
+        230
+      ],
+      "last_base": [
+        0.766,
+        -0.193,
+        0.836
+      ],
+      "history": [
+        {
+          "pick": 5,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            387,
+            230
+          ],
+          "base": [
+            0.766,
+            -0.193,
+            0.836
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px8:y1": {
+      "row": "下排",
+      "slot_id": "lower:px8:y1",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "probable_success",
+      "last_pick": 6,
+      "last_pixel": [
+        290,
+        232
+      ],
+      "last_base": [
+        0.759,
+        0.112,
+        0.814
+      ],
+      "history": [
+        {
+          "pick": 6,
+          "batch_id": 1,
+          "status": "probable_success",
+          "pixel": [
+            290,
+            232
+          ],
+          "base": [
+            0.759,
+            0.112,
+            0.814
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px5:y3": {
+      "row": "上排",
+      "slot_id": "upper:px5:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 7,
+      "last_pixel": [
+        199,
+        158
+      ],
+      "last_base": [
+        0.664,
+        0.255,
+        1.224
+      ],
+      "history": [
+        {
+          "pick": 7,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            199,
+            158
+          ],
+          "base": [
+            0.664,
+            0.255,
+            1.224
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px6:y2": {
+      "row": "上排",
+      "slot_id": "upper:px6:y2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 8,
+      "last_pixel": [
+        228,
+        128
+      ],
+      "last_base": [
+        0.649,
+        0.181,
+        1.239
+      ],
+      "history": [
+        {
+          "pick": 8,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            228,
+            128
+          ],
+          "base": [
+            0.649,
+            0.181,
+            1.239
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px11:y-3": {
+      "row": "上排",
+      "slot_id": "upper:px11:y-3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 9,
+      "last_pixel": [
+        412,
+        120
+      ],
+      "last_base": [
+        0.659,
+        -0.252,
+        1.253
+      ],
+      "history": [
+        {
+          "pick": 9,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            412,
+            120
+          ],
+          "base": [
+            0.659,
+            -0.252,
+            1.253
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px10:y-2": {
+      "row": "上排",
+      "slot_id": "upper:px10:y-2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 10,
+      "last_pixel": [
+        381,
+        120
+      ],
+      "last_base": [
+        0.665,
+        -0.178,
+        1.252
+      ],
+      "history": [
+        {
+          "pick": 10,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            381,
+            120
+          ],
+          "base": [
+            0.665,
+            -0.178,
+            1.252
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px7:y1": {
+      "row": "上排",
+      "slot_id": "upper:px7:y1",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 11,
+      "last_pixel": [
+        264,
+        125
+      ],
+      "last_base": [
+        0.649,
+        0.099,
+        1.245
+      ],
+      "history": [
+        {
+          "pick": 11,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            264,
+            125
+          ],
+          "base": [
+            0.649,
+            0.099,
+            1.245
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px9:y-1": {
+      "row": "上排",
+      "slot_id": "upper:px9:y-1",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 12,
+      "last_pixel": [
+        345,
+        121
+      ],
+      "last_base": [
+        0.659,
+        -0.09,
+        1.251
+      ],
+      "history": [
+        {
+          "pick": 12,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            345,
+            121
+          ],
+          "base": [
+            0.659,
+            -0.09,
+            1.251
+          ]
+        }
+      ],
+      "batch_id": 1
+    }
+  },
+  "done_targets": [
+    {
+      "det": {
+        "cx": 381,
+        "cy": 120,
+        "w": 32,
+        "h": 109,
+        "conf": 0.9126626253128052,
+        "bbox": [
+          365,
+          66,
+          397,
+          175
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6646895204660149,
+        -0.1777282820308934,
+        1.2522587325413193
+      ],
+      "created_round": 11,
+      "until_round": 13,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 264,
+        "cy": 125,
+        "w": 33,
+        "h": 114,
+        "conf": 0.9365877509117126,
+        "bbox": [
+          247,
+          67,
+          280,
+          182
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6490321935518552,
+        0.09898089618558076,
+        1.2448617705694183
+      ],
+      "created_round": 12,
+      "until_round": 14,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 345,
+        "cy": 121,
+        "w": 27,
+        "h": 115,
+        "conf": 0.9464845061302185,
+        "bbox": [
+          331,
+          63,
+          359,
+          179
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6592249508928308,
+        -0.0898344680856227,
+        1.25121220543005
+      ],
+      "created_round": 13,
+      "until_round": 15,
+      "status": "verified_success"
+    }
+  ],
+  "blocked_targets": {},
+  "success_count": 12,
+  "suspected_success_count": 0,
+  "fail_count": 0,
+  "cycle_times": [
+    99.54918217658997,
+    48.47365736961365,
+    49.37353587150574,
+    49.06664752960205,
+    49.08043336868286,
+    48.53184795379639,
+    58.85832715034485,
+    42.139445543289185,
+    42.3750696182251,
+    42.47884202003479,
+    41.906747579574585,
+    57.810346603393555
+  ]
+}

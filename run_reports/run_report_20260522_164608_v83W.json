@@ -1,0 +1,508 @@
+{
+  "version": "v83W",
+  "time": "2026-05-22T16:46:08",
+  "final_state": "FINAL_CLEAR_SCAN_ERROR",
+  "clear_reason": "最终清空确认过程异常: name 'round_idx' is not defined",
+  "success": 20,
+  "verified": 8,
+  "verified_neighbors": 9,
+  "probable": 3,
+  "fail": 0,
+  "avg_cycle_s": 50.093,
+  "inventory": {
+    "total_slots": 8,
+    "repeat_slots": 0,
+    "by_row": {
+      "下排": 6,
+      "上排": 2
+    },
+    "repeat_slot_ids": []
+  },
+  "batch_summary": {
+    "2": {
+      "slots": 8,
+      "success_like": 8,
+      "by_row": {
+        "下排": 6,
+        "上排": 2
+      }
+    }
+  },
+  "final_clear_scan_result": "",
+  "ai_trace": [
+    {
+      "ts": "16:41:13.234",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9313
+      }
+    },
+    {
+      "ts": "16:41:22.442",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9321
+      }
+    },
+    {
+      "ts": "16:41:22.458",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success_with_neighbors reason=target_removed_neighbors_remain",
+      "data": {
+        "status": "verified_success_with_neighbors",
+        "iou": 0.1662,
+        "dist": 37.6962
+      }
+    },
+    {
+      "ts": "16:41:53.750",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=lower:px7:y3 updated status=verified_success_with_neighbors",
+      "data": {
+        "slot": "lower:px7:y3",
+        "status": "verified_success_with_neighbors",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "16:41:53.751",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=15 row=下排 arm=left status=verified_success_with_neighbors",
+      "data": {
+        "pick": 15,
+        "row": "下排",
+        "arm": "left",
+        "status": "verified_success_with_neighbors",
+        "slot": "lower:px7:y3"
+      }
+    },
+    {
+      "ts": "16:41:56.187",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=7 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 7,
+        "best_conf": 0.9336
+      }
+    },
+    {
+      "ts": "16:42:01.592",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=7 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 7,
+        "best_conf": 0.9259
+      }
+    },
+    {
+      "ts": "16:42:10.855",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=7 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 7,
+        "best_conf": 0.9299
+      }
+    },
+    {
+      "ts": "16:42:10.873",
+      "module": "VERIFY",
+      "level": "WARN",
+      "message": "status=probable_success reason=nearby_detections_but_not_same",
+      "data": {
+        "status": "probable_success",
+        "iou": 0.4185,
+        "dist": 38.0526
+      }
+    },
+    {
+      "ts": "16:42:42.070",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=lower:px6:y3 updated status=probable_success",
+      "data": {
+        "slot": "lower:px6:y3",
+        "status": "probable_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "16:42:42.070",
+      "module": "RESULT",
+      "level": "WARN",
+      "message": "pick=16 row=下排 arm=left status=probable_success",
+      "data": {
+        "pick": 16,
+        "row": "下排",
+        "arm": "left",
+        "status": "probable_success",
+        "slot": "lower:px6:y3"
+      }
+    },
+    {
+      "ts": "16:42:44.409",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=7 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 7,
+        "best_conf": 0.9257
+      }
+    },
+    {
+      "ts": "16:42:50.109",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=7 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 7,
+        "best_conf": 0.927
+      }
+    },
+    {
+      "ts": "16:42:59.532",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=6 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 6,
+        "best_conf": 0.9313
+      }
+    },
+    {
+      "ts": "16:42:59.549",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success_with_neighbors reason=target_removed_neighbors_remain",
+      "data": {
+        "status": "verified_success_with_neighbors",
+        "iou": 0.2126,
+        "dist": 36.0555
+      }
+    },
+    {
+      "ts": "16:43:31.075",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=lower:px9:y-1 updated status=verified_success_with_neighbors",
+      "data": {
+        "slot": "lower:px9:y-1",
+        "status": "verified_success_with_neighbors",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "16:43:31.076",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=17 row=下排 arm=right status=verified_success_with_neighbors",
+      "data": {
+        "pick": 17,
+        "row": "下排",
+        "arm": "right",
+        "status": "verified_success_with_neighbors",
+        "slot": "lower:px9:y-1"
+      }
+    },
+    {
+      "ts": "16:43:33.441",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.95 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9525
+      }
+    },
+    {
+      "ts": "16:43:39.047",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=6 best_conf=0.95 class=aluminum-profile",
+      "data": {
+        "detected": 6,
+        "best_conf": 0.9539
+      }
+    },
+    {
+      "ts": "16:43:48.573",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9286
+      }
+    },
+    {
+      "ts": "16:43:48.590",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success_with_neighbors reason=target_removed_neighbors_remain",
+      "data": {
+        "status": "verified_success_with_neighbors",
+        "iou": 0.2353,
+        "dist": 35.1141
+      }
+    },
+    {
+      "ts": "16:44:20.423",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=lower:px10:y-2 updated status=verified_success_with_neighbors",
+      "data": {
+        "slot": "lower:px10:y-2",
+        "status": "verified_success_with_neighbors",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "16:44:20.424",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=18 row=下排 arm=right status=verified_success_with_neighbors",
+      "data": {
+        "pick": 18,
+        "row": "下排",
+        "arm": "right",
+        "status": "verified_success_with_neighbors",
+        "slot": "lower:px10:y-2"
+      }
+    },
+    {
+      "ts": "16:44:23.091",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9257
+      }
+    },
+    {
+      "ts": "16:44:25.099",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9259
+      }
+    },
+    {
+      "ts": "16:44:27.294",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9377
+      }
+    },
+    {
+      "ts": "16:44:29.299",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9316
+      }
+    },
+    {
+      "ts": "16:44:31.432",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=6 best_conf=0.90 class=aluminum-profile",
+      "data": {
+        "detected": 6,
+        "best_conf": 0.9016
+      }
+    },
+    {
+      "ts": "16:44:33.414",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9328
+      }
+    },
+    {
+      "ts": "16:44:39.177",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9139
+      }
+    },
+    {
+      "ts": "16:44:53.434",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9149
+      }
+    },
+    {
+      "ts": "16:44:53.449",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=target_area_clear",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0041,
+        "dist": 80.1124
+      }
+    },
+    {
+      "ts": "16:45:20.099",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px6:y3 updated status=verified_success",
+      "data": {
+        "slot": "upper:px6:y3",
+        "status": "verified_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "16:45:20.100",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=19 row=上排 arm=left status=verified_success",
+      "data": {
+        "pick": 19,
+        "row": "上排",
+        "arm": "left",
+        "status": "verified_success",
+        "slot": "upper:px6:y3"
+      }
+    },
+    {
+      "ts": "16:45:22.325",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=4 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 4,
+        "best_conf": 0.9399
+      }
+    },
+    {
+      "ts": "16:45:35.272",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9146
+      }
+    },
+    {
+      "ts": "16:45:35.287",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=target_area_clear",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0,
+        "dist": 119.2686
+      }
+    },
+    {
+      "ts": "16:46:01.929",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px5:y3 updated status=verified_success",
+      "data": {
+        "slot": "upper:px5:y3",
+        "status": "verified_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "16:46:01.929",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=20 row=上排 arm=left status=verified_success",
+      "data": {
+        "pick": 20,
+        "row": "上排",
+        "arm": "left",
+        "status": "verified_success",
+        "slot": "upper:px5:y3"
+      }
+    },
+    {
+      "ts": "16:46:01.937",
+      "module": "CLEAR",
+      "level": "WARN",
+      "message": "Final clear scan on max=20"
+    },
+    {
+      "ts": "16:46:01.942",
+      "module": "CLEAR",
+      "level": "FAULT",
+      "message": "FINAL_CLEAR_SCAN_ERROR: name 'round_idx' is not defined"
+    },
+    {
+      "ts": "16:46:08.303",
+      "module": "EMPTY",
+      "level": "INFO",
+      "message": "回到安全待机位，停止无料扫描"
+    }
+  ],
+  "current_alarm": {
+    "ts": "16:46:01.942",
+    "level": "FAULT",
+    "module": "CLEAR",
+    "message": "FINAL_CLEAR_SCAN_ERROR: name 'round_idx' is not defined"
+  },
+  "final_clear_scan_error": "name 'round_idx' is not defined",
+  "refill_pause_total_s": 90.655,
+  "robot_active_avg_cycle_s": 50.093,
+  "refill_request_latched": false,
+  "refill_request_id": "20260522_163729_365802",
+  "refill_consumed_request_id": "20260522_163729_365802",
+  "hand_depth_disabled": true,
+  "quality_summary": {
+    "OK": 8,
+    "OK_WITH_NEIGHBORS": 9,
+    "REVIEW": 3,
+    "NG": 0
+  },
+  "last_pick_summary": {
+    "pick": 20,
+    "row": "上排",
+    "arm": "left",
+    "status": "verified_success",
+    "slot": "upper:px5:y3",
+    "cycle_s": 41.83,
+    "robot_active_cycle_s": 41.83,
+    "refill_pause_in_cycle_s": 0.0,
+    "conf": 0.94,
+    "depth": 0.695,
+    "verify_img": "/data/robot_test/verify_debug/v83W_pick020_upper_left_verified_success.jpg",
+    "quality_grade": "OK"
+  },
+  "main_ghost_blocked": 0,
+  "empty_full_zero_scan_count": 0,
+  "slot_pre_guard": 0
+}

@@ -1,0 +1,338 @@
+{
+  "script_version": "v99c",
+  "dataset_version": "g2_aluminum_pick_v6_video_wrist",
+  "video_type": "selected_wrist",
+  "arm": "left",
+  "path": "videos/selected_wrist_left.avi",
+  "fps": 1.0,
+  "size": [
+    640,
+    480
+  ],
+  "codec": "MJPG",
+  "start_wall_time": 1779616132.39859,
+  "start_monotonic": 29047.963553,
+  "frame_count": 31,
+  "key_frame_count": 19,
+  "note": "Video is used for observation; steps.jsonl is used for state/action/timestamp alignment.",
+  "sampling_note": "v99c sparse keyframe video: playback fps is for viewing; timestamps in frames are the source of truth.",
+  "phase_intervals_sec": {
+    "align": 0.12,
+    "approach": 0.08,
+    "fine_push": 0.04,
+    "nontrain": 1.0,
+    "retreat": 2.0
+  },
+  "frames": [
+    {
+      "frame": 0,
+      "timestamp": 1779616132.413516,
+      "t_from_episode_start": 0.015497,
+      "phase": "target_selected",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 0,
+      "trainable_phase": false,
+      "preview": "video_preview/000000_target_selected.jpg"
+    },
+    {
+      "frame": 1,
+      "timestamp": 1779616132.898609,
+      "t_from_episode_start": 0.50059,
+      "phase": "align_start",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 1,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 2,
+      "timestamp": 1779616133.088381,
+      "t_from_episode_start": 0.690361,
+      "phase": "servo_align",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 4,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 3,
+      "timestamp": 1779616133.292688,
+      "t_from_episode_start": 0.894668,
+      "phase": "servo_align",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 6,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 4,
+      "timestamp": 1779616133.488974,
+      "t_from_episode_start": 1.090954,
+      "phase": "servo_align",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 8,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 5,
+      "timestamp": 1779616134.054001,
+      "t_from_episode_start": 1.655981,
+      "phase": "approach_start",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 10,
+      "trainable_phase": true,
+      "preview": "video_preview/000005_approach_start.jpg"
+    },
+    {
+      "frame": 6,
+      "timestamp": 1779616134.156604,
+      "t_from_episode_start": 1.758584,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 12,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 7,
+      "timestamp": 1779616134.258089,
+      "t_from_episode_start": 1.86007,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 13,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 8,
+      "timestamp": 1779616134.336399,
+      "t_from_episode_start": 1.93838,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 14,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 9,
+      "timestamp": 1779616134.420123,
+      "t_from_episode_start": 2.022103,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 15,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 10,
+      "timestamp": 1779616134.515019,
+      "t_from_episode_start": 2.117,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 16,
+      "trainable_phase": true,
+      "preview": "video_preview/000010_servo_approach.jpg"
+    },
+    {
+      "frame": 11,
+      "timestamp": 1779616134.61844,
+      "t_from_episode_start": 2.220421,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 17,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 12,
+      "timestamp": 1779616134.714794,
+      "t_from_episode_start": 2.316775,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 18,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 13,
+      "timestamp": 1779616134.817222,
+      "t_from_episode_start": 2.419203,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 19,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 14,
+      "timestamp": 1779616134.915299,
+      "t_from_episode_start": 2.517279,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 20,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 15,
+      "timestamp": 1779616134.997779,
+      "t_from_episode_start": 2.599759,
+      "phase": "servo_approach",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 21,
+      "trainable_phase": true,
+      "preview": "video_preview/000015_servo_approach.jpg"
+    },
+    {
+      "frame": 16,
+      "timestamp": 1779616135.382263,
+      "t_from_episode_start": 2.984243,
+      "phase": "fine_push_start",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 23,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 17,
+      "timestamp": 1779616135.505362,
+      "t_from_episode_start": 3.107343,
+      "phase": "servo_fine_push",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 25,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 18,
+      "timestamp": 1779616135.581473,
+      "t_from_episode_start": 3.183454,
+      "phase": "servo_fine_push",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 26,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 19,
+      "timestamp": 1779616135.684275,
+      "t_from_episode_start": 3.286256,
+      "phase": "servo_fine_push",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 27,
+      "trainable_phase": true,
+      "preview": ""
+    },
+    {
+      "frame": 20,
+      "timestamp": 1779616136.99346,
+      "t_from_episode_start": 4.595441,
+      "phase": "lift_start",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 30,
+      "trainable_phase": false,
+      "preview": "video_preview/000020_lift_start.jpg"
+    },
+    {
+      "frame": 21,
+      "timestamp": 1779616140.501454,
+      "t_from_episode_start": 8.103434,
+      "phase": "retreat_start",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 31,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 22,
+      "timestamp": 1779616141.060677,
+      "t_from_episode_start": 8.662658,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 38,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 23,
+      "timestamp": 1779616152.349517,
+      "t_from_episode_start": 19.951498,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 43,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 24,
+      "timestamp": 1779616153.063643,
+      "t_from_episode_start": 20.665624,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 49,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 25,
+      "timestamp": 1779616153.588824,
+      "t_from_episode_start": 21.190804,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 55,
+      "trainable_phase": false,
+      "preview": "video_preview/000025_servo_retreat.jpg"
+    },
+    {
+      "frame": 26,
+      "timestamp": 1779616154.204993,
+      "t_from_episode_start": 21.806974,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 60,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 27,
+      "timestamp": 1779616154.727364,
+      "t_from_episode_start": 22.329344,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 66,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 28,
+      "timestamp": 1779616155.426329,
+      "t_from_episode_start": 23.02831,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 71,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 29,
+      "timestamp": 1779616156.984347,
+      "t_from_episode_start": 24.586328,
+      "phase": "servo_retreat",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 77,
+      "trainable_phase": false,
+      "preview": ""
+    },
+    {
+      "frame": 30,
+      "timestamp": 1779616173.709821,
+      "t_from_episode_start": 41.311801,
+      "phase": "result",
+      "source": "dashboard:/data/robot_test/dashboard/latest_hand_left.jpg",
+      "step_idx": 82,
+      "trainable_phase": false,
+      "preview": "video_preview/000030_result.jpg"
+    }
+  ]
+}

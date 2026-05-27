@@ -1,0 +1,490 @@
+{
+  "version": "v78",
+  "time": "2026-05-22T13:26:22",
+  "final_state": "NOT_CLEAR_SAFE_LIMIT",
+  "clear_reason": "达到安全上限 max=20，未确认清空",
+  "success": 20,
+  "verified": 11,
+  "verified_neighbors": 9,
+  "probable": 0,
+  "fail": 0,
+  "avg_cycle_s": 53.49,
+  "inventory": {
+    "total_slots": 11,
+    "repeat_slots": 0,
+    "by_row": {
+      "下排": 4,
+      "上排": 7
+    },
+    "repeat_slot_ids": []
+  },
+  "ai_trace": [
+    {
+      "ts": "13:22:27.720",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9381
+      }
+    },
+    {
+      "ts": "13:22:41.146",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9155
+      }
+    },
+    {
+      "ts": "13:22:41.173",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=target_area_clear",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0,
+        "dist": 132.5481
+      }
+    },
+    {
+      "ts": "13:23:07.566",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px6:y2 updated status=verified_success",
+      "data": {
+        "slot": "upper:px6:y2",
+        "status": "verified_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "13:23:07.566",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=16 row=上排 arm=left status=verified_success",
+      "data": {
+        "pick": 16,
+        "row": "上排",
+        "arm": "left",
+        "status": "verified_success",
+        "slot": "upper:px6:y2"
+      }
+    },
+    {
+      "ts": "13:23:10.019",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9114
+      }
+    },
+    {
+      "ts": "13:23:10.863",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9187
+      }
+    },
+    {
+      "ts": "13:23:13.045",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9384
+      }
+    },
+    {
+      "ts": "13:23:14.968",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.923
+      }
+    },
+    {
+      "ts": "13:23:16.899",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9373
+      }
+    },
+    {
+      "ts": "13:23:19.207",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9225
+      }
+    },
+    {
+      "ts": "13:23:21.353",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9289
+      }
+    },
+    {
+      "ts": "13:23:23.621",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9236
+      }
+    },
+    {
+      "ts": "13:23:42.210",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.80 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.7962
+      }
+    },
+    {
+      "ts": "13:23:42.239",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=target_area_clear",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0,
+        "dist": 99.8499
+      }
+    },
+    {
+      "ts": "13:24:09.109",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px9:y-1 updated status=verified_success",
+      "data": {
+        "slot": "upper:px9:y-1",
+        "status": "verified_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "13:24:09.109",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=17 row=上排 arm=right status=verified_success",
+      "data": {
+        "pick": 17,
+        "row": "上排",
+        "arm": "right",
+        "status": "verified_success",
+        "slot": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "13:24:11.518",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=4 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 4,
+        "best_conf": 0.9399
+      }
+    },
+    {
+      "ts": "13:24:11.536",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px10:y-3",
+      "data": {
+        "slot": "upper:px10:y-3",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "13:24:11.543",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px9:y-1",
+      "data": {
+        "slot": "upper:px9:y-1",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "13:24:24.479",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9443
+      }
+    },
+    {
+      "ts": "13:24:24.497",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=target_area_clear",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0,
+        "dist": 122.5887
+      }
+    },
+    {
+      "ts": "13:24:50.884",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px5:y4 updated status=verified_success",
+      "data": {
+        "slot": "upper:px5:y4",
+        "status": "verified_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "13:24:50.885",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=18 row=上排 arm=left status=verified_success",
+      "data": {
+        "pick": 18,
+        "row": "上排",
+        "arm": "left",
+        "status": "verified_success",
+        "slot": "upper:px5:y4"
+      }
+    },
+    {
+      "ts": "13:24:53.209",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9382
+      }
+    },
+    {
+      "ts": "13:24:53.223",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px10:y-3",
+      "data": {
+        "slot": "upper:px10:y-3",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "13:24:53.229",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px6:y2",
+      "data": {
+        "slot": "upper:px6:y2",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "13:24:53.237",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px9:y-1",
+      "data": {
+        "slot": "upper:px9:y-1",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "13:24:54.214",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9369
+      }
+    },
+    {
+      "ts": "13:24:56.162",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9435
+      }
+    },
+    {
+      "ts": "13:24:58.445",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.95 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9476
+      }
+    },
+    {
+      "ts": "13:25:13.829",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9174
+      }
+    },
+    {
+      "ts": "13:25:13.845",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=target_area_clear",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0,
+        "dist": 194.0103
+      }
+    },
+    {
+      "ts": "13:25:40.629",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px11:y-3 updated status=verified_success",
+      "data": {
+        "slot": "upper:px11:y-3",
+        "status": "verified_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "13:25:40.629",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=19 row=上排 arm=right status=verified_success",
+      "data": {
+        "pick": 19,
+        "row": "上排",
+        "arm": "right",
+        "status": "verified_success",
+        "slot": "upper:px11:y-3"
+      }
+    },
+    {
+      "ts": "13:25:42.896",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9207
+      }
+    },
+    {
+      "ts": "13:25:42.910",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px9:y-1",
+      "data": {
+        "slot": "upper:px9:y-1",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "13:25:56.106",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.918
+      }
+    },
+    {
+      "ts": "13:25:56.148",
+      "module": "VERIFY",
+      "level": "INFO",
+      "message": "status=verified_success reason=target_area_clear",
+      "data": {
+        "status": "verified_success",
+        "iou": 0.0,
+        "dist": 132.0076
+      }
+    },
+    {
+      "ts": "13:26:22.554",
+      "module": "INVENTORY",
+      "level": "INFO",
+      "message": "slot=upper:px7:y2 updated status=verified_success",
+      "data": {
+        "slot": "upper:px7:y2",
+        "status": "verified_success",
+        "batch": 2
+      }
+    },
+    {
+      "ts": "13:26:22.555",
+      "module": "RESULT",
+      "level": "INFO",
+      "message": "pick=20 row=上排 arm=left status=verified_success",
+      "data": {
+        "pick": 20,
+        "row": "上排",
+        "arm": "left",
+        "status": "verified_success",
+        "slot": "upper:px7:y2"
+      }
+    },
+    {
+      "ts": "13:26:22.563",
+      "module": "CLEAR",
+      "level": "WARN",
+      "message": "NOT_CLEAR_SAFE_LIMIT：生产达到安全上限，但清空状态未确认"
+    }
+  ],
+  "current_alarm": {
+    "ts": "13:26:22.563",
+    "level": "WARN",
+    "module": "CLEAR",
+    "message": "NOT_CLEAR_SAFE_LIMIT：生产达到安全上限，但清空状态未确认"
+  },
+  "last_pick_summary": {
+    "pick": 20,
+    "row": "上排",
+    "arm": "left",
+    "status": "verified_success",
+    "slot": "upper:px7:y2",
+    "cycle_s": 41.92,
+    "conf": 0.921,
+    "depth": 0.706,
+    "verify_img": "/data/robot_test/verify_debug/v78_pick020_upper_left_verified_success.jpg"
+  },
+  "main_ghost_blocked": 0,
+  "empty_full_zero_scan_count": 0,
+  "slot_pre_guard": 0
+}

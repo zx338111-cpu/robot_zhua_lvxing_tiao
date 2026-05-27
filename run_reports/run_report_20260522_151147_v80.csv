@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,clear_reason
+v80,2026-05-22T15:11:47,EMPTY_RACK_UNCERTAIN,uncertain,20,12,6,2,0,88.083,达到安全上限 max=20，最终复查结果不确定：uncertain

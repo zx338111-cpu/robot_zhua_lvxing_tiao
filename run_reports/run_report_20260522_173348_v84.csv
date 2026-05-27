@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,clear_reason
+v84,2026-05-22T17:33:48,NOT_CLEAR_SAFE_LIMIT,not_empty,20,10,6,4,0,52.037,达到安全上限 max=20，最终复查仍发现可信目标

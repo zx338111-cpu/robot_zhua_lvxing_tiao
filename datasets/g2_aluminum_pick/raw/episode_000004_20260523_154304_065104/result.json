@@ -1,0 +1,29 @@
+{
+  "episode_id": "episode_000004_20260523_154304_065104",
+  "finished_at": "2026-05-23T15:43:51",
+  "duration_s": 47.741,
+  "steps": 8,
+  "result_status": "verified_success_with_neighbors",
+  "success": true,
+  "keep_for_training": true,
+  "verify_info": {
+    "same_iou": 0.0,
+    "same_center_dist": 43.278170016764804,
+    "near_count": 2,
+    "best_conf": 0.819827139377594,
+    "reason": "target_removed_neighbors_remain",
+    "debug_path": "/data/robot_test/verify_debug/v90_pick004_lower_right_verified_success_with_neighbors.jpg",
+    "area_ratio": 1.9301948051948052
+  },
+  "verify_img": "/data/robot_test/verify_debug/v90_pick004_lower_right_verified_success_with_neighbors.jpg",
+  "drop_debug_img": "/data/robot_test/drop_debug/v90_pick004_lower_right_after_release.jpg",
+  "gripper_effort": 22.470588235294116,
+  "quality_grade": "OK_WITH_NEIGHBORS",
+  "extra": {
+    "pick": 4,
+    "row": "下排",
+    "arm": "right",
+    "inventory_slot": "lower:px11:y-3",
+    "target_mode": "normal"
+  }
+}

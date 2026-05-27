@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,clear_reason
+v85,2026-05-23T10:10:09,EMPTY_RACK_UNCERTAIN,,14,5,7,2,0,49.696,连续空料复查仍有低可信/幽灵候选，停止无料循环，等待人工复核

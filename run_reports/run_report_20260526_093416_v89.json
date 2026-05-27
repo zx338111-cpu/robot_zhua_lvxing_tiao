@@ -1,0 +1,618 @@
+{
+  "version": "v89",
+  "time": "2026-05-26T09:34:16",
+  "final_state": "INVENTORY_LOCKED_REVIEW_REQUIRED",
+  "clear_reason": "同一候选槽位连续 9 次被库存锁定/重复区域过滤；疑似有料但被保护逻辑拦截，已停止自动循环，等待人工复核",
+  "success": 12,
+  "verified": 6,
+  "verified_neighbors": 4,
+  "probable": 2,
+  "fail": 0,
+  "avg_cycle_s": 47.964,
+  "inventory": {
+    "total_slots": 11,
+    "repeat_slots": 1,
+    "by_row": {
+      "下排": 6,
+      "上排": 6
+    },
+    "repeat_slot_ids": [
+      "lower:px10:y-2"
+    ]
+  },
+  "batch_summary": {
+    "1": {
+      "slots": 11,
+      "success_like": 12,
+      "by_row": {
+        "下排": 6,
+        "上排": 6
+      }
+    }
+  },
+  "final_clear_scan_result": "",
+  "ai_trace": [
+    {
+      "ts": "09:33:25.197",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px9:y-1",
+      "data": {
+        "slot": "upper:px9:y-1",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "09:33:25.206",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 1",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px10:y-2",
+        "slot_key": "upper:px10:y-2"
+      }
+    },
+    {
+      "ts": "09:33:25.206",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px10:y-2",
+      "data": {
+        "slot": "upper:px10:y-2",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "09:33:26.086",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9178
+      }
+    },
+    {
+      "ts": "09:33:28.193",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9115
+      }
+    },
+    {
+      "ts": "09:33:30.138",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.906
+      }
+    },
+    {
+      "ts": "09:33:32.372",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9122
+      }
+    },
+    {
+      "ts": "09:33:34.432",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9063
+      }
+    },
+    {
+      "ts": "09:33:36.500",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.90 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9006
+      }
+    },
+    {
+      "ts": "09:33:38.603",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9339
+      }
+    },
+    {
+      "ts": "09:33:45.523",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9087
+      }
+    },
+    {
+      "ts": "09:33:47.715",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.87 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.8744
+      }
+    },
+    {
+      "ts": "09:33:49.926",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=1 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 1,
+        "best_conf": 0.9379
+      }
+    },
+    {
+      "ts": "09:33:52.028",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=3 best_conf=0.92 class=aluminum-profile",
+      "data": {
+        "detected": 3,
+        "best_conf": 0.9212
+      }
+    },
+    {
+      "ts": "09:33:54.039",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.90 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.8957
+      }
+    },
+    {
+      "ts": "09:34:00.699",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9097
+      }
+    },
+    {
+      "ts": "09:34:00.717",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 2",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:00.717",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px9:y-1",
+      "data": {
+        "slot": "upper:px9:y-1",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "09:34:00.726",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 2",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px10:y-2",
+        "slot_key": "upper:px10:y-2"
+      }
+    },
+    {
+      "ts": "09:34:00.726",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：upper:px10:y-2",
+      "data": {
+        "slot": "upper:px10:y-2",
+        "success_like": 1,
+        "last_status": "verified_success"
+      }
+    },
+    {
+      "ts": "09:34:02.619",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9129
+      }
+    },
+    {
+      "ts": "09:34:02.628",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 3",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:02.628",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "A005 库存锁定导致无法继续自动抓取"
+    },
+    {
+      "ts": "09:34:04.510",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9096
+      }
+    },
+    {
+      "ts": "09:34:04.519",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 4",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:04.519",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "A005 库存锁定导致无法继续自动抓取"
+    },
+    {
+      "ts": "09:34:06.439",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9119
+      }
+    },
+    {
+      "ts": "09:34:06.448",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 5",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:06.448",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "A005 库存锁定导致无法继续自动抓取"
+    },
+    {
+      "ts": "09:34:08.410",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9095
+      }
+    },
+    {
+      "ts": "09:34:08.419",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 6",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:08.419",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "A005 库存锁定导致无法继续自动抓取"
+    },
+    {
+      "ts": "09:34:10.254",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.89 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.8895
+      }
+    },
+    {
+      "ts": "09:34:10.264",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 7",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:10.264",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "A005 库存锁定导致无法继续自动抓取"
+    },
+    {
+      "ts": "09:34:12.100",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9311
+      }
+    },
+    {
+      "ts": "09:34:12.112",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 8",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:12.112",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "A005 库存锁定导致无法继续自动抓取"
+    },
+    {
+      "ts": "09:34:16.871",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=2 best_conf=0.91 class=aluminum-profile",
+      "data": {
+        "detected": 2,
+        "best_conf": 0.9104
+      }
+    },
+    {
+      "ts": "09:34:16.883",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 9",
+      "data": {
+        "context": "upper_select",
+        "slot": "upper:px9:y-1",
+        "slot_key": "upper:px9:y-1"
+      }
+    },
+    {
+      "ts": "09:34:16.883",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "A005 库存锁定导致无法继续自动抓取"
+    },
+    {
+      "ts": "09:34:16.896",
+      "module": "RUN",
+      "level": "INFO",
+      "message": "RUN_END final_state=INVENTORY_LOCKED_REVIEW_REQUIRED picked=12",
+      "data": {
+        "marker": "RUN_END"
+      }
+    }
+  ],
+  "current_alarm": {
+    "ts": "09:34:16.883",
+    "level": "WARN",
+    "module": "QUALITY",
+    "message": "A005 库存锁定导致无法继续自动抓取"
+  },
+  "final_clear_scan_error": "",
+  "refill_pause_total_s": 0.0,
+  "robot_active_avg_cycle_s": 47.964,
+  "refill_request_latched": false,
+  "refill_request_id": "",
+  "refill_consumed_request_id": "",
+  "hand_depth_disabled": true,
+  "quality_summary": {
+    "OK": 6,
+    "OK_WITH_NEIGHBORS": 4,
+    "REVIEW": 2,
+    "NG": 0,
+    "confirmed_total": 10,
+    "review_total": 2,
+    "review_with_gripper_evidence": 4
+  },
+  "last_pick_summary": {
+    "pick": 12,
+    "row": "上排",
+    "arm": "right",
+    "status": "verified_success",
+    "slot": "upper:px9:y-1",
+    "cycle_s": 41.66,
+    "robot_active_cycle_s": 41.66,
+    "refill_pause_in_cycle_s": 0.0,
+    "conf": 0.929,
+    "depth": 0.724,
+    "verify_img": "/data/robot_test/verify_debug/v89_pick012_upper_right_verified_success.jpg",
+    "quality_grade": "OK",
+    "quality_raw_status": "verified_success",
+    "gripper_effort": 22.471,
+    "drop_debug_img": "/data/robot_test/drop_debug/v89_pick012_upper_right_after_release.jpg"
+  },
+  "main_ghost_blocked": 0,
+  "empty_full_zero_scan_count": 0,
+  "slot_pre_guard": 0,
+  "slot_filter_count": 13,
+  "slot_hard_block_count": 6,
+  "inventory_locked_review_streak": 9,
+  "lower_unknown_review_streak": 0,
+  "same_slot_far_allow_count": 0,
+  "soft_lock_bypass_count": 0,
+  "user_interrupted": false,
+  "run_integrity": "COMPLETE_RELEASE_UNKNOWN",
+  "alarm_code_history": [
+    {
+      "code": "A005",
+      "level": "WARN",
+      "module": "QUALITY",
+      "message": "库存锁定导致无法继续自动抓取",
+      "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+      "time": "2026-05-26T09:34:02",
+      "context": "upper_select",
+      "slot": "upper:px9:y-1",
+      "locked_streak": 3
+    },
+    {
+      "code": "A005",
+      "level": "WARN",
+      "module": "QUALITY",
+      "message": "库存锁定导致无法继续自动抓取",
+      "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+      "time": "2026-05-26T09:34:04",
+      "context": "upper_select",
+      "slot": "upper:px9:y-1",
+      "locked_streak": 4
+    },
+    {
+      "code": "A005",
+      "level": "WARN",
+      "module": "QUALITY",
+      "message": "库存锁定导致无法继续自动抓取",
+      "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+      "time": "2026-05-26T09:34:06",
+      "context": "upper_select",
+      "slot": "upper:px9:y-1",
+      "locked_streak": 5
+    },
+    {
+      "code": "A005",
+      "level": "WARN",
+      "module": "QUALITY",
+      "message": "库存锁定导致无法继续自动抓取",
+      "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+      "time": "2026-05-26T09:34:08",
+      "context": "upper_select",
+      "slot": "upper:px9:y-1",
+      "locked_streak": 6
+    },
+    {
+      "code": "A005",
+      "level": "WARN",
+      "module": "QUALITY",
+      "message": "库存锁定导致无法继续自动抓取",
+      "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+      "time": "2026-05-26T09:34:10",
+      "context": "upper_select",
+      "slot": "upper:px9:y-1",
+      "locked_streak": 7
+    },
+    {
+      "code": "A005",
+      "level": "WARN",
+      "module": "QUALITY",
+      "message": "库存锁定导致无法继续自动抓取",
+      "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+      "time": "2026-05-26T09:34:12",
+      "context": "upper_select",
+      "slot": "upper:px9:y-1",
+      "locked_streak": 8
+    },
+    {
+      "code": "A005",
+      "level": "WARN",
+      "module": "QUALITY",
+      "message": "库存锁定导致无法继续自动抓取",
+      "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+      "time": "2026-05-26T09:34:16",
+      "context": "upper_select",
+      "slot": "upper:px9:y-1",
+      "locked_streak": 9
+    }
+  ],
+  "last_alarm_code": {
+    "code": "A005",
+    "level": "WARN",
+    "module": "QUALITY",
+    "message": "库存锁定导致无法继续自动抓取",
+    "suggested_action": "请人工确认该区域是否仍有料；如有料，可清空库存映射或调整slot/base距离阈值后重跑。",
+    "time": "2026-05-26T09:34:16",
+    "context": "upper_select",
+    "slot": "upper:px9:y-1",
+    "locked_streak": 9
+  },
+  "recipe_info": {
+    "recipe": "Minth Aluminum Profile",
+    "part": "Aluminum Profile",
+    "model": "aluminum_best.pt",
+    "model_path": "/data/robot_test/weights/aluminum_best.pt",
+    "base_max": 20,
+    "auto_extend_clear": 5,
+    "effective_max": 25,
+    "clear_all": true
+  },
+  "quality_summary_final": {
+    "OK": 6,
+    "OK_WITH_NEIGHBORS": 4,
+    "REVIEW_WITH_GRIPPER_EVIDENCE": 4,
+    "REVIEW": 0,
+    "NG": 0,
+    "confirmed_total": 10,
+    "review_total": 2,
+    "picked_total": 12
+  },
+  "cycle_metrics": {
+    "avg_cycle_s_all": 47.964,
+    "avg_pick_cycle_s": 47.964,
+    "last_pick_cycle_s": 41.661,
+    "pick_cycle_count": 12,
+    "cycle_long_tail_excluded": 0,
+    "final_clear_scan_s": 0.0,
+    "refill_pause_s": 0.0,
+    "target_pick_cycle_s": 50.0
+  },
+  "oee": {
+    "availability": 100.0,
+    "performance": 104.2,
+    "quality": 96.7,
+    "target_pick_cycle_s": 50.0
+  },
+  "report_exported": false
+}

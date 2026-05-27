@@ -1,0 +1,432 @@
+{
+  "version": "v87",
+  "time": "2026-05-23T11:46:25",
+  "final_state": "USER_INTERRUPTED",
+  "clear_reason": "用户手动中断任务",
+  "success": 3,
+  "verified": 0,
+  "verified_neighbors": 2,
+  "probable": 1,
+  "fail": 0,
+  "avg_cycle_s": 55.361,
+  "inventory": {
+    "total_slots": 3,
+    "repeat_slots": 0,
+    "by_row": {
+      "下排": 3
+    },
+    "repeat_slot_ids": []
+  },
+  "batch_summary": {
+    "1": {
+      "slots": 3,
+      "success_like": 3,
+      "by_row": {
+        "下排": 3
+      }
+    }
+  },
+  "final_clear_scan_result": "",
+  "ai_trace": [
+    {
+      "ts": "11:45:44.322",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 28 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:45:46.318",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.95 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9488
+      }
+    },
+    {
+      "ts": "11:45:46.332",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 28 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:45:48.410",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9305
+      }
+    },
+    {
+      "ts": "11:45:48.425",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 28 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:45:52.584",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=7 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 7,
+        "best_conf": 0.9375
+      }
+    },
+    {
+      "ts": "11:45:52.597",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 29",
+      "data": {
+        "context": "lower_select"
+      }
+    },
+    {
+      "ts": "11:45:52.597",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：lower:px7:y2",
+      "data": {
+        "slot": "lower:px7:y2",
+        "success_like": 1,
+        "last_status": "verified_success_with_neighbors"
+      }
+    },
+    {
+      "ts": "11:45:52.603",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 29 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:45:54.450",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9393
+      }
+    },
+    {
+      "ts": "11:45:54.467",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 29 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:45:56.542",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.95 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9483
+      }
+    },
+    {
+      "ts": "11:45:56.565",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 29 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:45:58.632",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9302
+      }
+    },
+    {
+      "ts": "11:45:58.646",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 29 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:02.630",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9394
+      }
+    },
+    {
+      "ts": "11:46:02.652",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 30",
+      "data": {
+        "context": "lower_select"
+      }
+    },
+    {
+      "ts": "11:46:02.652",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：lower:px7:y2",
+      "data": {
+        "slot": "lower:px7:y2",
+        "success_like": 1,
+        "last_status": "verified_success_with_neighbors"
+      }
+    },
+    {
+      "ts": "11:46:02.669",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 30 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:04.520",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9418
+      }
+    },
+    {
+      "ts": "11:46:04.534",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 30 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:06.515",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.95 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9492
+      }
+    },
+    {
+      "ts": "11:46:06.530",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 30 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:08.842",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9298
+      }
+    },
+    {
+      "ts": "11:46:08.856",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 30 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:12.521",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=7 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 7,
+        "best_conf": 0.9419
+      }
+    },
+    {
+      "ts": "11:46:12.534",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 31",
+      "data": {
+        "context": "lower_select"
+      }
+    },
+    {
+      "ts": "11:46:12.534",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：lower:px7:y2",
+      "data": {
+        "slot": "lower:px7:y2",
+        "success_like": 1,
+        "last_status": "verified_success_with_neighbors"
+      }
+    },
+    {
+      "ts": "11:46:12.541",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 31 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:14.589",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9408
+      }
+    },
+    {
+      "ts": "11:46:14.604",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 31 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:16.546",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=5 best_conf=0.95 class=aluminum-profile",
+      "data": {
+        "detected": 5,
+        "best_conf": 0.9485
+      }
+    },
+    {
+      "ts": "11:46:16.558",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 31 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:18.536",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.93 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9299
+      }
+    },
+    {
+      "ts": "11:46:18.551",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 31 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:22.347",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9374
+      }
+    },
+    {
+      "ts": "11:46:22.363",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "Inventory locked review streak 32",
+      "data": {
+        "context": "lower_select"
+      }
+    },
+    {
+      "ts": "11:46:22.363",
+      "module": "INVENTORY",
+      "level": "WARN",
+      "message": "SLOT_LOCKED_RECHECK：lower:px7:y2",
+      "data": {
+        "slot": "lower:px7:y2",
+        "success_like": 1,
+        "last_status": "verified_success_with_neighbors"
+      }
+    },
+    {
+      "ts": "11:46:22.369",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 32 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:24.282",
+      "module": "YOLO",
+      "level": "INFO",
+      "message": "detected=8 best_conf=0.94 class=aluminum-profile",
+      "data": {
+        "detected": 8,
+        "best_conf": 0.9376
+      }
+    },
+    {
+      "ts": "11:46:24.297",
+      "module": "QUALITY",
+      "level": "WARN",
+      "message": "连续 32 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+    },
+    {
+      "ts": "11:46:25.367",
+      "module": "RUN",
+      "level": "INFO",
+      "message": "USER_INTERRUPTED picked=3",
+      "data": {
+        "marker": "USER_INTERRUPTED"
+      }
+    }
+  ],
+  "current_alarm": {
+    "ts": "11:46:24.297",
+    "level": "WARN",
+    "module": "QUALITY",
+    "message": "连续 32 次候选被库存锁定/重复区域过滤，无法安全自动续抓，需人工复核: no_candidate_after_inventory_filter"
+  },
+  "final_clear_scan_error": "",
+  "refill_pause_total_s": 0.0,
+  "robot_active_avg_cycle_s": 55.361,
+  "refill_request_latched": false,
+  "refill_request_id": "",
+  "refill_consumed_request_id": "",
+  "hand_depth_disabled": true,
+  "quality_summary": {
+    "OK": 0,
+    "OK_WITH_NEIGHBORS": 2,
+    "REVIEW": 1,
+    "NG": 0,
+    "confirmed_total": 2,
+    "review_total": 1,
+    "review_with_gripper_evidence": 0
+  },
+  "last_pick_summary": {
+    "pick": 3,
+    "row": "下排",
+    "arm": "right",
+    "status": "probable_success",
+    "slot": "lower:px9:y-1",
+    "cycle_s": 50.26,
+    "robot_active_cycle_s": 50.26,
+    "refill_pause_in_cycle_s": 0.0,
+    "conf": 0.915,
+    "depth": 0.884,
+    "verify_img": "/data/robot_test/verify_debug/v87_pick003_lower_right_probable_success.jpg",
+    "quality_grade": "REVIEW",
+    "quality_raw_status": "probable_success",
+    "gripper_effort": 0.0,
+    "drop_debug_img": ""
+  },
+  "main_ghost_blocked": 0,
+  "empty_full_zero_scan_count": 0,
+  "slot_pre_guard": 0,
+  "slot_filter_count": 32,
+  "slot_hard_block_count": 32,
+  "inventory_locked_review_streak": 32,
+  "user_interrupted": true,
+  "run_integrity": "USER_INTERRUPTED",
+  "alarm_code_history": [],
+  "last_alarm_code": {}
+}

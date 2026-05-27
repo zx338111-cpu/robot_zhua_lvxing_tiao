@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,clear_reason
+v83W,2026-05-22T16:46:08,FINAL_CLEAR_SCAN_ERROR,,20,8,9,3,0,50.093,最终清空确认过程异常: name 'round_idx' is not defined

@@ -1,0 +1,19 @@
+{
+  "script_version": "v82",
+  "batch_id": 10,
+  "reason": "pause_file_removed",
+  "archived_at": "2026-05-22T15:58:13",
+  "inventory": {
+    "total_slots": 0,
+    "repeat_slots": 0,
+    "by_row": {},
+    "repeat_slot_ids": []
+  },
+  "inventory_slots": {},
+  "done_targets": [],
+  "blocked_targets": {},
+  "success_count": 0,
+  "suspected_success_count": 0,
+  "fail_count": 0,
+  "cycle_times": []
+}

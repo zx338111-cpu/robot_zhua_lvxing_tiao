@@ -1,0 +1,17 @@
+{
+  "dataset_version": "g2_aluminum_pick_v3_traj_image_fallback",
+  "script_version": "v92",
+  "updated_at": "2026-05-23T16:30:08",
+  "dataset_dir": "/data/robot_test/datasets/g2_aluminum_pick_v92_test",
+  "episode_count": 4,
+  "keep_count": 4,
+  "drop_count": 0,
+  "feature_names_safe": true,
+  "feature_names": [
+    "observation_image",
+    "observation_state",
+    "action"
+  ],
+  "step_count": 332,
+  "image_count": 40
+}

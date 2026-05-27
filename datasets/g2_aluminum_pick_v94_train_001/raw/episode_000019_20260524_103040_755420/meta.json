@@ -1,0 +1,30 @@
+{
+  "dataset_version": "g2_aluminum_pick_v5_multicam_consistent",
+  "script_version": "v94",
+  "episode_id": "episode_000019_20260524_103040_755420",
+  "created_at": "2026-05-24T10:30:40",
+  "row": "下排",
+  "arm": "right",
+  "mode": "center",
+  "target": {
+    "conf": 0.9423617124557495,
+    "cx": 381,
+    "cy": 229,
+    "depth": 0.882250040769577,
+    "base": [
+      0.7674165758411117,
+      -0.15127487119019478,
+      0.8201320589998058
+    ],
+    "row": "下排",
+    "arm": "right"
+  },
+  "feature_names": {
+    "observation_image": "legacy head rgb image path",
+    "observation_image_head": "head rgb image path",
+    "observation_image_wrist": "selected wrist rgb image path",
+    "observation_state": "robot state dict",
+    "action": "dx dy dz gripper_cmd"
+  },
+  "note": "No slash is used in feature names. v93 records head + selected wrist images for visual diffusion."
+}

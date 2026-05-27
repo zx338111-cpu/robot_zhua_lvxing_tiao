@@ -1,0 +1,2312 @@
+[日志] 本次完整日志保存到: /data/robot_test/run_logs/v89_20260527_082125.log
+[参数] arm=auto max=20 confirm=False sim=False clear_all=True dashboard=True dashboard_port=8088 multicam=True stream=False snapshot=True ui_heartbeat=True camera_worker=True auto_extend_clear=5 show_hand_depth=False
+[参数] log=/data/robot_test/run_logs/v89_20260527_082125.log
+============================================================
+  Minth G2 Industrial Picking Cell任务 v4.13-stable-safe-v89（最终工业定版）
+[RUN_MARKER] RUN_START version=v89
+============================================================
+  [清空续抓v85] clear-all启用自动追加抓取：base_max=20 auto_extend=5 effective_max=25
+  [Dashboard] Logo透明融合图已生成: /data/robot_test/dashboard/minth_logo_transparent.png
+  [Dashboard] 页面目录: /data/robot_test/dashboard
+  [Dashboard] 电视访问: http://机器人IP:8088/
+  [Dashboard] 实时状态API: http://机器人IP:8088/api/status
+  [Dashboard] 调试状态页: http://机器人IP:8088/debug/status
+  [Dashboard] 补料按钮API: /api/refill/request /api/refill/done /api/refill/resume /api/refill/cancel
+  [Dashboard] 独立补料控制页: http://机器人IP:8088/refill.html
+  [Dashboard] HTTP服务已启动: http://0.0.0.0:8088/
+  [Dashboard] 状态心跳线程已启动
+  [启动自检] 通过
+    [启动自检] MODEL_OK: /data/robot_test/weights/aluminum_best.pt size=6.0MB
+    [启动自检] DASHBOARD_DIR_OK: /data/robot_test/dashboard
+  [启动就绪v80] Robot对象创建后等待 1.5s
+  初始化完成
+  [启动就绪v80] GDK/Camera 初始化后等待 2.5s，让DDS状态先稳定
+  [启动就绪v80] MotionControlStatus ready: mode=5 attempt=1
+  伺服模式 mode=5
+    [相机] Left Hand Depth 取图失败 1/1: Failed to get latest image
+    [相机] Left Hand Depth 已标记为 Not Available，本轮不再重复读取
+  [Dashboard] 相机 Left Hand Depth 暂不可用: decode failed
+  [Dashboard] 相机 Right Hand Depth 暂不可用: decode failed
+  [Dashboard] 相机Worker线程已启动  [启动就绪v80] CameraWorker 已在 MotionControl ready 后启动
+
+  [语音提醒] 机器人初始化完成，运动控制已就绪，准备进入自动抓取模式。请注意安全。
+  相机内参: fx=304.3 fy=304.2 cx=320.9 cy=196.4
+
+=======================================================
+  第 1 轮（已完成 0 根）
+
+  [0] 回到抓取准备姿态
+    [关节] left 回位 第1/3次 cmd_id=left_joint_return-00001
+    [关节] left 回位 第1/3次 cmd_id=left_joint_return-00002
+    [关节] right 回位 第1/3次 cmd_id=right_joint_return-00003
+    [关节] right 回位 第1/3次 cmd_id=right_joint_return-00004
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] 模型已加载并预热
+    [YOLO] aluminum-profile conf=0.93 cx=459 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=282 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=289 cy=232 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=243 cy=232 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.85 cx=412 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.74 cx=447 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.55 cx=267 cy=233 source=full
+    [YOLO] conf阈值=0.50 共检测到 9 根铝型条
+
+  [2] 初选目标: conf=0.91 像素(209,85)
+    [深度增强] 第1次成功: 0.886m points=7 samples=21 hint=lower
+  [下排候选] 普通 conf=0.92 像素(243,232) depth=0.886 base=(0.768,0.250,0.810) arm=left score=100.2
+    [深度增强] 第1次成功: 0.887m points=7 samples=17 hint=lower
+  [下排分手] 中线偏左/居中 Y=0.116，优先左手
+  [下排候选] 中线 conf=0.92 像素(289,232) depth=0.887 base=(0.769,0.116,0.810) arm=left score=94.9
+    [深度增强] 第1次成功: 0.891m points=7 samples=21 hint=lower
+  [下排分手] 中线偏右 Y=-0.097，优先右手，减少大跨度横移
+  [下排分手] Y=-0.097 右侧近中线，保持右手，避免左手横向大跨距
+  [下排候选] 中线 conf=0.91 像素(362,229) depth=0.891 base=(0.776,-0.097,0.817) arm=right score=94.1
+    [深度增强] 第1次成功: 0.898m points=7 samples=20 hint=lower
+  [下排候选] 普通 conf=0.85 像素(412,231) depth=0.898 base=(0.780,-0.246,0.808) arm=right score=94.5
+  [下排筛选] 选择普通下排: conf=0.92 像素(243,232) depth=0.886 base=(0.768,0.250,0.810) arm=left score=100.2
+  [2.5] 选普通下排目标: conf=0.92 像素(243,232)
+  选用预筛选目标: conf=0.92 像素(243,232) 深度=0.886
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.768, 0.250, 0.810)
+  下排铝型条 | 左手 (Y=0.250)
+
+  [4] 左手抓取下排铝型条
+    左手抓取Z额外下移3.5cm
+    [left夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] left手 距离=19.7cm (0.6s)
+    [伺服] 到达(0.337,0.254,0.756) 误差=0.4cm
+    [1.5] 提前二次视觉纠偏（手臂还在后方，避免遮挡）...
+    [视觉修正] 重新看一次料架位置...
+    [YOLO] aluminum-profile conf=0.93 cx=458 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=290 cy=232 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=282 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=243 cy=232 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=385 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.83 cx=411 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.73 cx=447 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.57 cx=267 cy=233 source=full
+    [YOLO] conf阈值=0.50 共检测到 9 根铝型条
+    [深度] 第1次采样成功: 0.597m
+    [深度] 第1次采样成功: 0.593m
+    [深度] 第1次采样成功: 0.888m
+    [深度] 第1次采样成功: 0.590m
+    [深度] 第1次采样成功: 0.897m
+    [深度] 第1次采样成功: 0.893m
+    [深度] 第1次采样成功: 0.597m
+    [深度] 第1次采样成功: 0.899m
+    [深度] 第1次采样成功: 0.609m
+    [视觉修正] 新坐标=(0.770,0.250,0.810) 深度=0.888
+    [提前纠偏] 已更新抓取点: (0.770,0.250,0.810)
+    [提前纠偏] ΔX=0.2cm ΔY=0.1cm ΔZ=-0.1cm，抓取Z=0.790
+    [2] 慢速接近...
+    [伺服] left手 距离=37.5cm (1.0s)
+    [伺服] 到达(0.700,0.252,0.796) 误差=1.2cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    深度=0.888 X补偿=-0.020
+    [伺服] left手 距离=5.1cm (0.3s)
+    [伺服] 到达(0.735,0.252,0.799) 误差=1.8cm
+    [4] 闭合夹爪...
+    [left夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.01614156250000001 effort=22.352941176470587 err=0
+    [5] 严格直线上抬...
+    左手上抬高度减少2cm
+    [严格上抬] 锁定X=0.736 Y=0.252，Z 0.798->0.848
+    [严格上抬] 实际上抬=4.9cm，X漂移=0.0cm，Y漂移=-0.0cm
+    [6] 向后缩回...
+    [伺服] left手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.538,0.252,0.844) 误差=0.3cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.93 cx=264 cy=334 source=full
+    [YOLO] aluminum-profile conf=0.93 cx=287 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.93 cx=362 cy=332 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=222 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=289 cy=335 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=251 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=375 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.87 cx=411 cy=332 source=full
+    [YOLO] aluminum-profile conf=0.84 cx=444 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.52 cx=385 cy=332 source=full
+    [YOLO] conf阈值=0.50 共检测到 9 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick001_lower_left_verified_success_with_neighbors.jpg
+  [AI判断] verified_success_with_neighbors：附近还有料，但原目标不像还在 best_iou=0.31 dist=36.9px near_count=2
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 左手末端额外绕自身Z轴横向旋转 90.0 度
+    [放料规划] 左手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.315,0.761,1.188)
+    [5.3.0] 下排夹料低位预抬: 当前Z=0.885 -> 预抬Z=1.065
+    [伺服] left手 距离=18.0cm (0.5s)
+    [伺服] 到达(0.050,0.475,1.064) 误差=0.3cm
+    [5.3.1] 下排弧线搬运中间点: (0.143,0.575,1.158)
+    [伺服] left手 距离=16.6cm (0.8s)
+    [伺服] 到达(0.135,0.578,1.151) 误差=1.1cm
+    [5.3.2] 下排弧线到箱子上方
+    [伺服] left手 距离=27.1cm (0.9s)
+    [伺服] 到达(0.306,0.759,1.236) 误差=0.9cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] left手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.313,0.762,1.187) 误差=0.3cm
+    [5.4] 松开夹爪，放入箱子
+    [left夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick001_lower_left_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] left手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.313,0.766,1.265) 误差=0.4cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00005
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00006
+    [6.3.3] 腰部回到弯腰抓料待机点
+    [抓料待机-腰部] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [6.4] 头部预置到下一轮下排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(243,232) base=(0.77, 0.25, 0.81) status=verified_success_with_neighbors 冷却2轮，到第4轮
+  [库存地图v64] 更新 slot=lower:px6:y3 status=verified_success_with_neighbors success_like=1
+[SUMMARY] pick=1 row=下排 arm=left status=verified_success_with_neighbors conf=0.92 pixel=(243,232) depth=0.888 base=(0.770,0.250,0.810) mode=normal verify_iou=0.31 verify_dist=36.87817782917155 verify_reason=target_removed_neighbors_remain verify_img=/data/robot_test/verify_debug/v89_pick001_lower_left_verified_success_with_neighbors.jpg cycle_s=68.24 robot_active_s=68.24 refill_pause_in_cycle_s=0.00 inventory_slot=lower:px6:y3 batch=1 quality_grade=OK_WITH_NEIGHBORS gripper_effort=22.352941176470587 drop_debug_img=/data/robot_test/drop_debug/v89_pick001_lower_left_after_release.jpg v89_verify_img=1
+
+  第 1 根（下排）已放入箱子（左手，状态=verified_success_with_neighbors），准备下一轮
+
+=======================================================
+  第 2 轮（已完成 1 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.94 cx=266 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.93 cx=459 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=290 cy=232 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=209 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.84 cx=411 cy=230 source=full
+    [YOLO] aluminum-profile conf=0.71 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 9 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.92 像素(209,84)
+    [深度增强] 第1次成功: 0.882m points=7 samples=18 hint=lower
+  [下排候选] 普通 conf=0.94 像素(266,231) depth=0.882 base=(0.766,0.182,0.815) arm=left score=101.0
+    [深度增强] 第1次成功: 0.889m points=7 samples=16 hint=lower
+  [下排分手] 中线偏左/居中 Y=0.113，优先左手
+  [下排候选] 中线 conf=0.92 像素(290,232) depth=0.889 base=(0.771,0.113,0.809) arm=left score=95.6
+    [深度增强] 第1次成功: 0.892m points=7 samples=21 hint=lower
+  [下排分手] 中线偏右 Y=-0.098，优先右手，减少大跨度横移
+  [下排分手] Y=-0.098 右侧近中线，保持右手，避免左手横向大跨距
+  [下排候选] 中线 conf=0.90 像素(362,229) depth=0.892 base=(0.776,-0.098,0.816) arm=right score=93.3
+    [深度增强] 第1次成功: 0.896m points=7 samples=19 hint=lower
+  [下排候选] 普通 conf=0.84 像素(411,230) depth=0.896 base=(0.779,-0.242,0.812) arm=right score=93.5
+  [下排筛选] 选择普通下排: conf=0.94 像素(266,231) depth=0.882 base=(0.766,0.182,0.815) arm=left score=101.0
+  [2.5] 选普通下排目标: conf=0.94 像素(266,231)
+  选用预筛选目标: conf=0.94 像素(266,231) 深度=0.882
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.766, 0.182, 0.815)
+  下排铝型条 | 左手 (Y=0.182)
+
+  [4] 左手抓取下排铝型条
+    左手抓取Z额外下移3.5cm
+    [left夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] left手 距离=25.5cm (0.8s)
+    [伺服] 到达(0.336,0.188,0.760) 误差=0.6cm
+    [1.5] 提前二次视觉纠偏（手臂还在后方，避免遮挡）...
+    [视觉修正] 重新看一次料架位置...
+    [YOLO] aluminum-profile conf=0.94 cx=266 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=459 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=290 cy=232 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=385 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.83 cx=411 cy=230 source=full
+    [YOLO] aluminum-profile conf=0.68 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 9 根铝型条
+    [深度] 第1次采样成功: 0.594m
+    [深度] 第1次采样成功: 0.595m
+    [深度] 第1次采样成功: 0.885m
+    [深度] 第1次采样成功: 0.590m
+    [深度] 第1次采样成功: 0.889m
+    [深度] 第1次采样成功: 0.889m
+    [深度] 第2次采样成功: 0.593m
+    [深度] 第1次采样成功: 0.897m
+    [深度] 第1次采样成功: 0.609m
+    [视觉修正] 新坐标=(0.768,0.183,0.814) 深度=0.885
+    [提前纠偏] 已更新抓取点: (0.768,0.183,0.814)
+    [提前纠偏] ΔX=0.3cm ΔY=0.1cm ΔZ=-0.1cm，抓取Z=0.794
+    [2] 慢速接近...
+    [伺服] left手 距离=37.3cm (1.0s)
+    [伺服] 到达(0.698,0.187,0.800) 误差=1.3cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    深度=0.885 X补偿=-0.020
+    [伺服] left手 距离=5.1cm (0.3s)
+    [伺服] 到达(0.734,0.188,0.802) 误差=1.8cm
+    [4] 闭合夹爪...
+    [left夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.01729420416666664 effort=22.470588235294116 err=0
+    [5] 严格直线上抬...
+    左手上抬高度减少2cm
+    [严格上抬] 锁定X=0.734 Y=0.187，Z 0.802->0.852
+    [严格上抬] 实际上抬=4.9cm，X漂移=0.1cm，Y漂移=0.0cm
+    [6] 向后缩回...
+    [伺服] left手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.537,0.188,0.847) 误差=0.4cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.93 cx=289 cy=334 source=full
+    [YOLO] aluminum-profile conf=0.93 cx=362 cy=332 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=222 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=287 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=252 cy=195 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=375 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.87 cx=411 cy=333 source=full
+    [YOLO] aluminum-profile conf=0.82 cx=444 cy=194 source=full
+    [YOLO] conf阈值=0.50 共检测到 8 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick002_lower_left_verified_success_with_neighbors.jpg
+  [AI判断] verified_success_with_neighbors：附近还有料，但原目标不像还在 best_iou=0.21 dist=38.6px near_count=3
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 左手末端额外绕自身Z轴横向旋转 90.0 度
+    [放料规划] 左手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.315,0.761,1.188)
+    [5.3.0] 下排夹料低位预抬: 当前Z=0.885 -> 预抬Z=1.065
+    [伺服] left手 距离=18.0cm (0.5s)
+    [伺服] 到达(0.109,0.456,1.062) 误差=0.5cm
+    [5.3.1] 下排弧线搬运中间点: (0.181,0.563,1.158)
+    [伺服] left手 距离=16.1cm (0.8s)
+    [伺服] 到达(0.175,0.566,1.150) 误差=1.1cm
+    [5.3.2] 下排弧线到箱子上方
+    [伺服] left手 距离=25.6cm (0.9s)
+    [伺服] 到达(0.309,0.760,1.236) 误差=0.7cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] left手 距离=4.8cm (0.5s)
+    [伺服] 到达(0.314,0.762,1.187) 误差=0.3cm
+    [5.4] 松开夹爪，放入箱子
+    [left夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick002_lower_left_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] left手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.314,0.766,1.265) 误差=0.4cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00007
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00008
+    [6.3.3] 腰部回到弯腰抓料待机点
+    [抓料待机-腰部] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [6.4] 头部预置到下一轮下排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(266,231) base=(0.768, 0.183, 0.814) status=verified_success_with_neighbors 冷却2轮，到第5轮
+  [库存地图v64] 更新 slot=lower:px7:y2 status=verified_success_with_neighbors success_like=1
+[SUMMARY] pick=2 row=下排 arm=left status=verified_success_with_neighbors conf=0.94 pixel=(266,231) depth=0.885 base=(0.768,0.183,0.814) mode=normal verify_iou=0.21 verify_dist=38.62641583165593 verify_reason=target_removed_neighbors_remain verify_img=/data/robot_test/verify_debug/v89_pick002_lower_left_verified_success_with_neighbors.jpg cycle_s=48.94 robot_active_s=48.94 refill_pause_in_cycle_s=0.00 inventory_slot=lower:px7:y2 batch=1 quality_grade=OK_WITH_NEIGHBORS gripper_effort=22.470588235294116 drop_debug_img=/data/robot_test/drop_debug/v89_pick002_lower_left_after_release.jpg v89_verify_img=1
+
+  第 2 根（下排）已放入箱子（左手，状态=verified_success_with_neighbors），准备下一轮
+
+=======================================================
+  第 3 轮（已完成 2 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.95 cx=289 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=82 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=463 cy=82 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.83 cx=411 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.73 cx=447 cy=82 source=full
+    [YOLO] conf阈值=0.50 共检测到 8 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.91 像素(209,85)
+    [深度增强] 第1次成功: 0.890m points=7 samples=13 hint=lower
+  [下排分手] 中线偏左/居中 Y=0.116，优先左手
+  [下排候选] 中线 conf=0.95 像素(289,231) depth=0.890 base=(0.773,0.116,0.811) arm=left score=98.2
+    [深度增强] 第1次成功: 0.894m points=7 samples=21 hint=lower
+  [下排分手] 中线偏右 Y=-0.098，优先右手，减少大跨度横移
+  [下排分手] Y=-0.098 右侧近中线，保持右手，避免左手横向大跨距
+  [下排候选] 中线 conf=0.90 像素(362,229) depth=0.894 base=(0.778,-0.098,0.816) arm=right score=93.7
+    [深度增强] 第1次成功: 0.899m points=7 samples=20 hint=lower
+  [下排候选] 普通 conf=0.83 像素(411,231) depth=0.899 base=(0.781,-0.243,0.808) arm=right score=92.7
+  [下排筛选] 选择中线下排: conf=0.95 像素(289,231) depth=0.890 base=(0.773,0.116,0.811) arm=left score=98.2
+  [2.5] 选中线下排目标: conf=0.95 像素(289,231)
+  选用预筛选目标: conf=0.95 像素(289,231) 深度=0.890
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.773, 0.116, 0.811)
+  下排铝型条 | 左手 (Y=0.116)
+  [中线模式] 下排中线目标，优先左手；横向对齐失败会换另一只手试一次
+
+  [4] 左手抓取下排铝型条
+    左手抓取Z额外下移3.5cm
+    [left夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] left手 距离=31.8cm (0.9s)
+    [伺服] 到达(0.361,0.159,0.763) 误差=5.0cm
+    [1.5] 提前二次视觉纠偏（手臂还在后方，避免遮挡）...
+    [视觉修正] 重新看一次料架位置...
+    [YOLO] aluminum-profile conf=0.95 cx=289 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=459 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=82 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.83 cx=411 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.74 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 8 根铝型条
+    [深度] 第1次采样成功: 0.596m
+    [深度] 第1次采样成功: 0.594m
+    [深度] 第1次采样成功: 0.588m
+    [深度] 第1次采样成功: 0.890m
+    [深度] 第1次采样成功: 0.891m
+    [深度] 第1次采样成功: 0.601m
+    [深度] 第1次采样成功: 0.897m
+    [深度] 第1次采样成功: 0.607m
+    [视觉修正] 新坐标=(0.773,0.116,0.812) 深度=0.890
+    [提前纠偏] 已更新抓取点: (0.773,0.116,0.812)
+    [提前纠偏] ΔX=-0.0cm ΔY=-0.0cm ΔZ=0.0cm，抓取Z=0.792
+    [2] 慢速接近...
+    [伺服] left手 距离=35.4cm (1.0s)
+    [伺服] 到达(0.698,0.126,0.801) 误差=2.0cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    深度=0.890 X补偿=-0.020
+    [伺服] left手 距离=5.6cm (0.3s)
+    [伺服] 到达(0.734,0.126,0.803) 误差=2.4cm
+    [4] 闭合夹爪...
+    [left夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.01614156250000001 effort=22.352941176470587 err=0
+    [5] 严格直线上抬...
+    左手上抬高度减少2cm
+    [严格上抬] 锁定X=0.734 Y=0.126，Z 0.803->0.853
+    [严格上抬] 实际上抬=4.9cm，X漂移=0.1cm，Y漂移=0.0cm
+    [6] 向后缩回...
+    [伺服] left手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.538,0.126,0.847) 误差=0.5cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.93 cx=362 cy=332 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=222 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=287 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=251 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=375 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.86 cx=411 cy=333 source=full
+    [YOLO] aluminum-profile conf=0.86 cx=444 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.53 cx=386 cy=332 source=full
+    [YOLO] conf阈值=0.50 共检测到 8 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick003_lower_left_probable_success.jpg
+  [AI判断] probable_success：附近还有料，但原目标不像还在 best_iou=0.42 dist=37.1px near_count=2
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 左手末端额外绕自身Z轴横向旋转 90.0 度
+    [放料规划] 左手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.315,0.761,1.188)
+    [5.3.0] 下排夹料低位预抬: 当前Z=0.881 -> 预抬Z=1.061
+    [伺服] left手 距离=18.0cm (0.5s)
+    [伺服] 到达(0.167,0.439,1.057) 误差=0.7cm
+    [5.3.1] 下排弧线搬运中间点: (0.219,0.552,1.158)
+    [伺服] left手 距离=16.0cm (0.8s)
+    [伺服] 到达(0.214,0.555,1.150) 误差=1.0cm
+    [5.3.2] 下排弧线到箱子上方
+    [伺服] left手 距离=24.6cm (0.9s)
+    [伺服] 到达(0.311,0.761,1.236) 误差=0.5cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] left手 距离=4.8cm (0.5s)
+    [伺服] 到达(0.315,0.762,1.187) 误差=0.3cm
+    [5.4] 松开夹爪，放入箱子
+    [left夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick003_lower_left_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] left手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.315,0.766,1.264) 误差=0.4cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00009
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00010
+    [6.3.3] 腰部回到弯腰抓料待机点
+    [抓料待机-腰部] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [6.4] 头部预置到下一轮下排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(289,231) base=(0.773, 0.116, 0.812) status=probable_success 冷却0轮，到第4轮
+  [库存地图v64] 更新 slot=lower:px8:y1 status=probable_success success_like=1
+  [质量门禁v86] probable_success + gripper_effort=22.4，标记为 REVIEW_WITH_GRIPPER_EVIDENCE
+[SUMMARY] pick=3 row=下排 arm=left status=probable_success conf=0.95 pixel=(289,231) depth=0.890 base=(0.773,0.116,0.812) mode=center verify_iou=0.42 verify_dist=37.05401462729781 verify_reason=nearby_detections_but_not_same verify_img=/data/robot_test/verify_debug/v89_pick003_lower_left_probable_success.jpg cycle_s=48.58 robot_active_s=48.58 refill_pause_in_cycle_s=0.00 inventory_slot=lower:px8:y1 batch=1 quality_grade=REVIEW_WITH_GRIPPER_EVIDENCE gripper_effort=22.352941176470587 drop_debug_img=/data/robot_test/drop_debug/v89_pick003_lower_left_after_release.jpg v89_verify_img=1
+  [质量门禁v86] probable_success + gripper_effort=22.4，标记为 REVIEW_WITH_GRIPPER_EVIDENCE
+
+  第 3 根（下排）已放入箱子（左手，状态=probable_success），准备下一轮
+
+=======================================================
+  第 4 轮（已完成 3 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.83 cx=412 cy=230 source=full
+    [YOLO] aluminum-profile conf=0.67 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 7 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.91 像素(209,85)
+    [深度增强] 第1次成功: 0.889m points=7 samples=18 hint=lower
+  [下排分手] 中线偏右 Y=-0.097，优先右手，减少大跨度横移
+  [下排分手] Y=-0.097 右侧近中线，保持右手，避免左手横向大跨距
+  [下排候选] 中线 conf=0.91 像素(362,229) depth=0.889 base=(0.773,-0.097,0.818) arm=right score=94.5
+    [深度增强] 第1次成功: 0.898m points=7 samples=20 hint=lower
+  [下排候选] 普通 conf=0.83 像素(412,230) depth=0.898 base=(0.782,-0.246,0.811) arm=right score=92.9
+  [下排筛选] 选择中线下排: conf=0.91 像素(362,229) depth=0.889 base=(0.773,-0.097,0.818) arm=right score=94.5
+  [2.5] 选中线下排目标: conf=0.91 像素(362,229)
+  选用预筛选目标: conf=0.91 像素(362,229) 深度=0.889
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.773, -0.097, 0.818)
+  下排铝型条 | 右手 (Y=-0.097)
+  [中线模式] 下排中线目标，优先右手；横向对齐失败会换另一只手试一次
+
+  [4] 右手抓取下排铝型条
+    右手Z额外下移4.0cm
+    [right夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] right手 距离=33.1cm (0.9s)
+    [伺服] 到达(0.296,-0.174,0.766) 误差=8.0cm
+    [1.5] 提前二次视觉纠偏（手臂还在后方，避免遮挡）...
+    [视觉修正] 重新看一次料架位置...
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=362 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.85 cx=412 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.58 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 7 根铝型条
+    [深度] 第1次采样成功: 0.592m
+    [深度] 第1次采样成功: 0.590m
+    [深度] 第1次采样成功: 0.591m
+    [深度] 第1次采样成功: 0.888m
+    [深度] 第2次采样成功: 0.588m
+    [深度] 第1次采样成功: 0.899m
+    [深度] 第1次采样成功: 0.604m
+    [视觉修正] 新坐标=(0.770,-0.121,0.834) 深度=0.888
+    右手Z额外下移4.0cm
+    [提前纠偏] 已更新抓取点: (0.770,-0.121,0.834)
+    [提前纠偏] ΔX=-0.3cm ΔY=-2.4cm ΔZ=1.6cm，抓取Z=0.774
+    [2] 慢速接近...
+    [伺服] right手 距离=41.8cm (1.1s)
+    [伺服] 到达(0.696,-0.128,0.785) 误差=2.0cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    右手X额外前伸2.5cm
+    [X补偿限幅] 下排右手X补偿 0.005 -> 0.010
+    深度=0.888 X补偿=0.010
+    [伺服] right手 距离=8.5cm (0.4s)
+    [伺服] 到达(0.747,-0.145,0.795) 误差=4.1cm
+    [下排中线右手] 精确推进容差使用 6.5cm
+    [4] 闭合夹爪...
+    [right夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.01498826666666669 effort=22.352941176470587 err=0
+    [5] 严格直线上抬...
+    [严格上抬] 锁定X=0.748 Y=-0.145，Z 0.795->0.865
+    [严格上抬] 实际上抬=6.9cm，X漂移=0.1cm，Y漂移=-0.0cm
+    [6] 向后缩回...
+    [伺服] right手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.550,-0.145,0.861) 误差=0.3cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.92 cx=287 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=222 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=251 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=375 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.81 cx=445 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.74 cx=411 cy=329 source=full
+    [YOLO] conf阈值=0.50 共检测到 6 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick004_lower_right_verified_success_with_neighbors.jpg
+  [AI判断] verified_success_with_neighbors：附近还有料，但原目标不像还在 best_iou=0.20 dist=35.5px near_count=1
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 右手末端额外绕自身Z轴横向旋转 90.0 度，像左手一样横过来放
+    [放料规划] 右手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.577,0.741,1.219)
+    [5.3.0] 下排夹料低位预抬: 当前Z=0.875 -> 预抬Z=1.055
+    [伺服] right手 距离=18.0cm (0.5s)
+    [伺服] 到达(0.435,0.369,1.052) 误差=0.4cm
+    [5.3.1] 下排弧线搬运中间点: (0.485,0.499,1.189)
+    [伺服] right手 距离=19.6cm (0.9s)
+    [伺服] 到达(0.484,0.501,1.183) 误差=0.7cm
+    [5.3.2] 下排弧线到箱子上方
+    [伺服] right手 距离=27.1cm (0.9s)
+    [伺服] 到达(0.575,0.733,1.267) 误差=0.8cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] right手 距离=4.8cm (0.5s)
+    [伺服] 到达(0.576,0.741,1.218) 误差=0.2cm
+    [5.4] 松开夹爪，放入箱子
+    [right夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick004_lower_right_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] right手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.576,0.742,1.296) 误差=0.2cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00011
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00012
+    [6.3.3] 腰部回到弯腰抓料待机点
+    [抓料待机-腰部] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [6.4] 头部预置到下一轮下排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(362,229) base=(0.77, -0.121, 0.834) status=verified_success_with_neighbors 冷却2轮，到第7轮
+  [库存地图v64] 更新 slot=lower:px10:y-2 status=verified_success_with_neighbors success_like=1
+[SUMMARY] pick=4 row=下排 arm=right status=verified_success_with_neighbors conf=0.91 pixel=(362,229) depth=0.888 base=(0.770,-0.121,0.834) mode=center verify_iou=0.20 verify_dist=35.4682957019364 verify_reason=target_removed_neighbors_remain verify_img=/data/robot_test/verify_debug/v89_pick004_lower_right_verified_success_with_neighbors.jpg cycle_s=49.55 robot_active_s=49.55 refill_pause_in_cycle_s=0.00 inventory_slot=lower:px10:y-2 batch=1 quality_grade=OK_WITH_NEIGHBORS gripper_effort=22.352941176470587 drop_debug_img=/data/robot_test/drop_debug/v89_pick004_lower_right_after_release.jpg v89_verify_img=1
+
+  第 4 根（下排）已放入箱子（右手，状态=verified_success_with_neighbors），准备下一轮
+
+=======================================================
+  第 5 轮（已完成 4 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=385 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=385 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.87 cx=412 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.71 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 7 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.91 像素(209,85)
+    [深度增强] 第1次成功: 0.897m points=7 samples=18 hint=lower
+  [库存防误挡v88] 同slot距离 5.0cm 且上次=verified_success_with_neighbors，按软锁处理，不硬挡死
+  [下排分手] Y=-0.166 右侧近中线，保持右手，避免左手横向大跨距
+  [下排候选] 中线 conf=0.91 像素(385,229) depth=0.897 base=(0.781,-0.166,0.814) arm=right score=96.6
+    [深度增强] 第1次成功: 0.894m points=7 samples=20 hint=lower
+  [下排候选] 普通 conf=0.87 像素(412,229) depth=0.894 base=(0.778,-0.245,0.816) arm=right score=96.4
+  [下排筛选] 选择中线下排: conf=0.91 像素(385,229) depth=0.897 base=(0.781,-0.166,0.814) arm=right score=96.6
+  [2.5] 选中线下排目标: conf=0.91 像素(385,229)
+  选用预筛选目标: conf=0.91 像素(385,229) 深度=0.897
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.781, -0.166, 0.814)
+  [库存防误挡v88] 同slot距离 5.0cm 且上次=verified_success_with_neighbors，按软锁处理，不硬挡死
+  下排铝型条 | 右手 (Y=-0.166)
+  [中线模式] 下排中线目标，优先右手；横向对齐失败会换另一只手试一次
+
+  [4] 右手抓取下排铝型条
+    右手Z额外下移4.0cm
+    [right夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] right手 距离=26.5cm (0.8s)
+    [伺服] 到达(0.282,-0.187,0.756) 误差=2.2cm
+    [1.5] 提前二次视觉纠偏（手臂还在后方，避免遮挡）...
+    [视觉修正] 重新看一次料架位置...
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=282 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=385 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.87 cx=412 cy=229 source=full
+    [YOLO] aluminum-profile conf=0.71 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 7 根铝型条
+    [深度] 第1次采样成功: 0.593m
+    [深度] 第1次采样成功: 0.592m
+    [深度] 第1次采样成功: 0.589m
+    [深度] 第2次采样成功: 0.586m
+    [深度] 第1次采样成功: 0.898m
+    [深度] 第1次采样成功: 0.896m
+    [深度] 第1次采样成功: 0.603m
+    [视觉修正] 新坐标=(0.780,-0.190,0.830) 深度=0.898
+    右手Z额外下移4.0cm
+    [提前纠偏] 已更新抓取点: (0.780,-0.190,0.830)
+    [提前纠偏] ΔX=-0.2cm ΔY=-2.4cm ΔZ=1.6cm，抓取Z=0.770
+    [2] 慢速接近...
+    [伺服] right手 距离=43.7cm (1.2s)
+    [伺服] 到达(0.705,-0.193,0.780) 误差=1.8cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    右手X额外前伸2.5cm
+    [X补偿限幅] 下排右手X补偿 0.005 -> 0.010
+    深度=0.898 X补偿=0.010
+    [伺服] right手 距离=8.6cm (0.4s)
+    [伺服] 到达(0.754,-0.209,0.793) 误差=4.2cm
+    [下排中线右手] 精确推进容差使用 6.5cm
+    [4] 闭合夹爪...
+    [right夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.012682329166666648 effort=22.352941176470587 err=0
+    [5] 严格直线上抬...
+    [严格上抬] 锁定X=0.755 Y=-0.209，Z 0.793->0.863
+    [严格上抬] 实际上抬=6.9cm，X漂移=0.0cm，Y漂移=0.0cm
+    [6] 向后缩回...
+    [伺服] right手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.556,-0.208,0.859) 误差=0.3cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.92 cx=222 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=287 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=251 cy=195 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=375 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.68 cx=444 cy=194 source=full
+    [YOLO] conf阈值=0.50 共检测到 5 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick005_lower_right_probable_success.jpg
+  [AI判断] probable_success：附近还有料，但原目标不像还在 best_iou=0.27 dist=34.5px near_count=1
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 右手末端额外绕自身Z轴横向旋转 90.0 度，像左手一样横过来放
+    [放料规划] 右手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.577,0.741,1.219)
+    [5.3.0] 下排夹料低位预抬: 当前Z=0.867 -> 预抬Z=1.047
+    [伺服] right手 距离=18.0cm (0.5s)
+    [伺服] 到达(0.495,0.355,1.044) 误差=0.5cm
+    [5.3.1] 下排弧线搬运中间点: (0.523,0.490,1.189)
+    [伺服] right手 距离=20.1cm (0.9s)
+    [伺服] 到达(0.523,0.492,1.183) 误差=0.7cm
+    [5.3.2] 下排弧线到箱子上方
+    [伺服] right手 距离=26.9cm (0.9s)
+    [伺服] 到达(0.576,0.733,1.267) 误差=0.9cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] right手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.576,0.740,1.218) 误差=0.2cm
+    [5.4] 松开夹爪，放入箱子
+    [right夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick005_lower_right_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] right手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.576,0.741,1.296) 误差=0.2cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00013
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00014
+    [6.3.3] 腰部回到弯腰抓料待机点
+    [抓料待机-腰部] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [6.4] 头部预置到下一轮下排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(385,229) base=(0.78, -0.19, 0.83) status=probable_success 冷却0轮，到第6轮
+  [库存地图v64-提醒] 同一槽位重复成功类计数: slot=lower:px10:y-2 success_like=2 attempts=2 last_status=probable_success pixel=[385, 229] base=[0.78, -0.19, 0.83]
+  [质量门禁v86] probable_success + gripper_effort=22.4，标记为 REVIEW_WITH_GRIPPER_EVIDENCE
+[SUMMARY] pick=5 row=下排 arm=right status=probable_success conf=0.91 pixel=(385,229) depth=0.898 base=(0.780,-0.190,0.830) mode=center verify_iou=0.27 verify_dist=34.48187929913333 verify_reason=nearby_detections_but_not_same verify_img=/data/robot_test/verify_debug/v89_pick005_lower_right_probable_success.jpg cycle_s=49.63 robot_active_s=49.63 refill_pause_in_cycle_s=0.00 inventory_slot=lower:px10:y-2 batch=1 quality_grade=REVIEW_WITH_GRIPPER_EVIDENCE gripper_effort=22.352941176470587 drop_debug_img=/data/robot_test/drop_debug/v89_pick005_lower_right_after_release.jpg v89_verify_img=1
+  [质量门禁v86] probable_success + gripper_effort=22.4，标记为 REVIEW_WITH_GRIPPER_EVIDENCE
+
+  第 5 根（下排）已放入箱子（右手，状态=probable_success），准备下一轮
+
+=======================================================
+  第 6 轮（已完成 5 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.93 cx=411 cy=228 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=385 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.69 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 6 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.91 像素(209,85)
+    [深度增强] 第1次成功: 0.895m points=7 samples=20 hint=lower
+  [下排候选] 普通 conf=0.93 像素(411,228) depth=0.895 base=(0.780,-0.242,0.818) arm=right score=102.8
+  [下排筛选] 选择普通下排: conf=0.93 像素(411,228) depth=0.895 base=(0.780,-0.242,0.818) arm=right score=102.8
+  [2.5] 选普通下排目标: conf=0.93 像素(411,228)
+  选用预筛选目标: conf=0.93 像素(411,228) 深度=0.895
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.780, -0.242, 0.818)
+  下排铝型条 | 右手 (Y=-0.242)
+
+  [4] 右手抓取下排铝型条
+    右手Z额外下移4.0cm
+    [right夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] right手 距离=19.2cm (0.6s)
+    [伺服] 到达(0.278,-0.245,0.760) 误差=0.4cm
+    [1.5] 提前二次视觉纠偏（手臂还在后方，避免遮挡）...
+    [视觉修正] 重新看一次料架位置...
+    [YOLO] aluminum-profile conf=0.93 cx=411 cy=228 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=385 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.70 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 6 根铝型条
+    [深度] 第1次采样成功: 0.596m
+    [深度] 第1次采样成功: 0.592m
+    [深度] 第1次采样成功: 0.590m
+    [深度] 第1次采样成功: 0.589m
+    [深度] 第1次采样成功: 0.896m
+    [深度] 第1次采样成功: 0.602m
+    [视觉修正] 新坐标=(0.779,-0.267,0.834) 深度=0.896
+    右手Z额外下移4.0cm
+    [提前纠偏] 已更新抓取点: (0.779,-0.267,0.834)
+    [提前纠偏] ΔX=-0.1cm ΔY=-2.4cm ΔZ=1.6cm，抓取Z=0.774
+    [2] 慢速接近...
+    [伺服] right手 距离=44.1cm (1.2s)
+    [伺服] 到达(0.705,-0.265,0.783) 误差=1.7cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    右手X额外前伸2.5cm
+    [X补偿限幅] 下排右手X补偿 0.005 -> 0.010
+    深度=0.896 X补偿=0.010
+    [伺服] right手 距离=8.6cm (0.4s)
+    [伺服] 到达(0.754,-0.278,0.796) 误差=4.2cm
+    [4] 闭合夹爪...
+    [right夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.012682329166666648 effort=22.352941176470587 err=0
+    [5] 严格直线上抬...
+    [严格上抬] 锁定X=0.754 Y=-0.278，Z 0.796->0.866
+    [严格上抬] 实际上抬=6.9cm，X漂移=0.0cm，Y漂移=0.1cm
+    [6] 向后缩回...
+    [伺服] right手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.555,-0.277,0.863) 误差=0.3cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.92 cx=222 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=287 cy=194 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=252 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=375 cy=196 source=full
+    [YOLO] aluminum-profile conf=0.85 cx=443 cy=192 source=full
+    [YOLO] conf阈值=0.50 共检测到 5 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick006_lower_right_verified_success_with_neighbors.jpg
+  [AI判断] verified_success_with_neighbors：附近还有料，但原目标不像还在 best_iou=0.00 dist=48.2px near_count=2
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 右手末端额外绕自身Z轴横向旋转 90.0 度，像左手一样横过来放
+    [放料规划] 右手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.577,0.741,1.219)
+    [5.3.0] 下排夹料低位预抬: 当前Z=0.867 -> 预抬Z=1.047
+    [伺服] right手 距离=18.0cm (0.5s)
+    [伺服] 到达(0.558,0.335,1.043) 误差=0.7cm
+    [5.3.1] 下排弧线搬运中间点: (0.565,0.477,1.189)
+    [伺服] right手 距离=20.5cm (0.9s)
+    [伺服] 到达(0.566,0.478,1.183) 误差=0.7cm
+    [5.3.2] 下排弧线到箱子上方
+    [伺服] right手 距离=27.7cm (0.9s)
+    [伺服] 到达(0.578,0.730,1.267) 误差=1.1cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] right手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.577,0.739,1.218) 误差=0.2cm
+    [5.4] 松开夹爪，放入箱子
+    [right夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick006_lower_right_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] right手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.577,0.739,1.296) 误差=0.2cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00015
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00016
+    [6.3.3] 腰部回到弯腰抓料待机点
+    [抓料待机-腰部] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [6.4] 头部预置到下一轮下排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(411,228) base=(0.779, -0.267, 0.834) status=verified_success_with_neighbors 冷却2轮，到第9轮
+  [库存地图v64] 更新 slot=lower:px11:y-3 status=verified_success_with_neighbors success_like=1
+[SUMMARY] pick=6 row=下排 arm=right status=verified_success_with_neighbors conf=0.93 pixel=(411,228) depth=0.896 base=(0.779,-0.267,0.834) mode=normal verify_iou=0.00 verify_dist=48.16637831516918 verify_reason=target_removed_neighbors_remain verify_img=/data/robot_test/verify_debug/v89_pick006_lower_right_verified_success_with_neighbors.jpg cycle_s=49.20 robot_active_s=49.20 refill_pause_in_cycle_s=0.00 inventory_slot=lower:px11:y-3 batch=1 quality_grade=OK_WITH_NEIGHBORS gripper_effort=22.352941176470587 drop_debug_img=/data/robot_test/drop_debug/v89_pick006_lower_right_after_release.jpg v89_verify_img=1
+
+  第 6 根（下排）已放入箱子（右手，状态=verified_success_with_neighbors），准备下一轮
+
+=======================================================
+  第 7 轮（已完成 6 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=209 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=242 cy=82 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=385 cy=85 source=full
+    [YOLO] conf阈值=0.50 共检测到 5 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.92 像素(209,84)
+  [下排状态] 本轮无有效下排，连续次数=1/2
+  [下排库存复查] 开始：before upper flow
+    [下排库存复查-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [下排库存复查] 头部角度 1/5: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.92 cx=463 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=209 cy=84 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=283 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=242 cy=83 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=384 cy=85 source=full
+    [YOLO] aluminum-profile conf=0.69 cx=447 cy=84 source=full
+    [YOLO] conf阈值=0.50 共检测到 5 根铝型条
+    [下排库存复查] 头部角度 2/5: [0.0, 0.18, 0.32]
+    [YOLO] aluminum-profile conf=0.93 cx=246 cy=88 source=full
+    [YOLO] aluminum-profile conf=0.93 cx=296 cy=80 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=257 cy=87 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=236 cy=89 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=393 cy=72 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=226 cy=91 source=full
+    [YOLO] aluminum-profile conf=0.55 cx=482 cy=69 source=full
+    [YOLO] conf阈值=0.50 共检测到 4 根铝型条
+    [下排库存复查] 头部角度 3/5: [0.0, -0.18, 0.32]
+    [YOLO] aluminum-profile conf=0.91 cx=375 cy=82 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=445 cy=94 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=274 cy=72 source=full
+    [YOLO] aluminum-profile conf=0.80 cx=191 cy=69 source=full
+    [YOLO] aluminum-profile conf=0.80 cx=227 cy=70 source=full
+    [YOLO] aluminum-profile conf=0.67 cx=406 cy=98 source=full
+    [YOLO] conf阈值=0.50 共检测到 6 根铝型条
+    [下排库存复查] 头部角度 4/5: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.92 cx=393 cy=58 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=435 cy=58 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=209 cy=58 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=290 cy=58 source=full
+    [YOLO] aluminum-profile conf=0.85 cx=244 cy=58 source=full
+    [YOLO] aluminum-profile conf=0.81 cx=472 cy=59 source=full
+    [YOLO] conf阈值=0.50 共检测到 6 根铝型条
+    [下排库存复查] 头部角度 5/5: [0.0, 0.0, 0.22]
+    [YOLO] aluminum-profile conf=0.92 cx=456 cy=118 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=214 cy=117 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=246 cy=116 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=284 cy=116 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=382 cy=118 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=446 cy=118 source=full
+    [YOLO] aluminum-profile conf=0.65 cx=436 cy=118 source=full
+    [YOLO] conf阈值=0.50 共检测到 5 根铝型条
+  [下排库存复查] 多角度未发现任何下排迹象，确认下排为空
+  [下排库存复查] 确认下排为空，允许进入上排流程
+  [任务状态] 下排已确认清空，立即进入上排清理模式：进入上排前库存复查empty
+  [语音提醒] 下排已确认清空，机器人切换到上排清理模式。请勿靠近。
+
+  [2.5] 未找到有效下排，进入上排流程，先直腰再重新检测
+    [上排-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [YOLO] aluminum-profile conf=0.93 cx=345 cy=150 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=203 cy=157 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=265 cy=153 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=232 cy=156 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=224 cy=156 source=full
+    [YOLO] aluminum-profile conf=0.87 cx=407 cy=149 source=full
+    [YOLO] aluminum-profile conf=0.71 cx=375 cy=149 source=full
+    [YOLO] conf阈值=0.50 共检测到 6 根铝型条
+    [深度增强] 第1次成功: 0.759m points=7 samples=10 hint=upper
+  [上排中线] conf=0.93 像素(345,150) depth=0.759 base=(0.684,-0.095,1.238) 优先right手 score=143.1
+    [深度增强] 第1次成功: 0.720m points=7 samples=14 hint=upper
+  [上排筛选] conf=0.92 像素(203,157) depth=0.720 base=(0.666,0.246,1.226) arm=left score=102.8
+    [深度增强] 第1次成功: 0.731m points=7 samples=16 hint=upper
+  [上排中线] conf=0.92 像素(265,153) depth=0.731 base=(0.669,0.101,1.235) 优先left手 score=144.1
+    [深度增强] 第1次成功: 0.736m points=7 samples=15 hint=upper
+  [上排筛选] conf=0.90 像素(232,156) depth=0.736 base=(0.677,0.181,1.226) arm=left score=96.1
+    [深度增强] 第1次成功: 0.762m points=7 samples=18 hint=upper
+  [上排筛选] conf=0.87 像素(407,149) depth=0.762 base=(0.676,-0.250,1.241) arm=right score=94.4
+    [深度增强] 第1次成功: 0.751m points=7 samples=14 hint=upper
+  [上排筛选] conf=0.71 像素(375,149) depth=0.751 base=(0.671,-0.168,1.242) arm=right score=75.1
+  [上排筛选] 选择普通上排: conf=0.92 像素(203,157) depth=0.720 base=(0.666,0.246,1.226) arm=left score=102.8
+  [2.5] 直腰后选普通上排目标: conf=0.92 像素(203,157)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  选用预筛选目标: conf=0.92 像素(203,157) 深度=0.720
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.666, 0.246, 1.226)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  上排铝型条 | 左手 (Y=0.246)
+
+  [4] 左手抓取上排铝型条
+    左手抓取Z额外下移2.0cm
+    [上排左手Y补偿v75] 目标Y 0.246 -> 指令Y 0.196（标准右移5.0cm）
+    [left夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] left手 距离=24.8cm (0.8s)
+    [伺服] 到达(0.299,0.225,1.133) 误差=6.2cm
+    [1.5] 上排清理模式，跳过提前视觉纠偏，避免最后阶段假深度扰动
+    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标
+    [2] 慢速接近...
+    [伺服] left手 距离=31.3cm (0.9s)
+    [伺服] 到达(0.607,0.200,1.183) 误差=0.5cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    上排左手X额外前伸1.5cm
+    [X补偿限幅] 上排左手X补偿 0.055 -> 0.070
+    深度=0.720 X补偿=0.070
+    [伺服] left手 距离=12.9cm (0.5s)
+    [伺服] 到达(0.728,0.201,1.187) 误差=0.9cm
+    [闭爪前微推进] 上排目标慢速前推0.8cm，帮助夹爪包住
+    [伺服] left手 距离=0.8cm (0.3s)
+    [伺服] 到达(0.736,0.203,1.185) 误差=0.2cm
+    [闭爪前微推进] 完成，误差=0.2cm
+    [4] 闭合夹爪...
+    [left夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.023991562499999935 effort=22.470588235294116 err=0
+    [5] 严格直线上抬...
+    左手上抬高度减少2cm
+    [严格上抬] 锁定X=0.736 Y=0.203，Z 1.185->1.235
+    [严格上抬] 实际上抬=4.8cm，X漂移=0.2cm，Y漂移=0.1cm
+    [6] 向后缩回...
+    [伺服] left手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.541,0.207,1.228) 误差=0.7cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.93 cx=267 cy=228 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=233 cy=231 source=full
+    [YOLO] aluminum-profile conf=0.90 cx=401 cy=222 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=340 cy=226 source=full
+    [YOLO] conf阈值=0.50 共检测到 4 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick007_upper_left_verified_success.jpg
+  [视觉验证] verified_success：原目标区域清空 best_iou=0.04 dist=79.8px
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 左手末端额外绕自身Z轴横向旋转 90.0 度
+    [放料规划] 左手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.315,0.761,1.188)
+    [5.3.1] 先抬到过箱高度: 当前Z=1.065 -> 过箱Z=1.238（放料Z+5cm, dur=0.45s）
+    [伺服] left手 距离=17.3cm (0.7s)
+    [伺服] 到达(0.117,0.601,1.231) 误差=0.8cm
+    [5.3.2] 保持过箱高度，水平直线移动到箱子上方
+    [伺服] left手 距离=25.5cm (0.8s)
+    [伺服] 到达(0.305,0.759,1.236) 误差=1.1cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] left手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.313,0.762,1.187) 误差=0.3cm
+    [5.4] 松开夹爪，放入箱子
+    [left夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick007_upper_left_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] left手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.313,0.766,1.265) 误差=0.4cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00017
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00018
+    [6.3.3] 上排清理模式：腰部回到直腰上排待机点
+    [上排清理-腰部] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [6.4] 上排清理模式：头部预置到下一轮上排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(203,157) base=(0.666, 0.246, 1.226) status=verified_success 冷却2轮，到第10轮
+  [库存地图v64] 更新 slot=upper:px5:y3 status=verified_success success_like=1
+[SUMMARY] pick=7 row=上排 arm=left status=verified_success conf=0.92 pixel=(203,157) depth=0.720 base=(0.666,0.246,1.226) mode=normal verify_iou=0.04 verify_dist=79.84985911070852 verify_reason=target_area_clear verify_img=/data/robot_test/verify_debug/v89_pick007_upper_left_verified_success.jpg cycle_s=57.40 robot_active_s=57.40 refill_pause_in_cycle_s=0.00 inventory_slot=upper:px5:y3 batch=1 quality_grade=OK gripper_effort=22.470588235294116 drop_debug_img=/data/robot_test/drop_debug/v89_pick007_upper_left_after_release.jpg v89_verify_img=1
+
+  第 7 根（上排）已放入箱子（左手，状态=verified_success），准备下一轮
+
+=======================================================
+  第 8 轮（已完成 7 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 上排清理模式：下排已连续多轮无有效目标，本轮直接直腰检测/抓上排
+    [上排清理-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+
+  [1] 低头检测（直腰上排清理状态）
+    [YOLO] aluminum-profile conf=0.92 cx=343 cy=121 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=410 cy=121 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=262 cy=124 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=226 cy=126 source=full
+    [YOLO] conf阈值=0.50 共检测到 4 根铝型条
+
+  [2] 初选目标: conf=0.91 像素(226,126)
+  [上排清理模式] 本轮跳过下排筛选，直接筛选上排目标
+    [深度增强] 第1次成功: 0.742m points=7 samples=7 hint=upper
+  [上排中线] conf=0.92 像素(343,121) depth=0.742 base=(0.683,-0.089,1.247) 优先right手 score=142.8
+    [深度增强] 第1次成功: 0.738m points=7 samples=14 hint=upper
+  [上排筛选] conf=0.92 像素(410,121) depth=0.738 base=(0.666,-0.250,1.249) arm=right score=101.3
+    [深度增强] 第1次成功: 0.704m points=7 samples=17 hint=upper
+  [上排中线] conf=0.91 像素(262,124) depth=0.704 base=(0.656,0.104,1.246) 优先left手 score=145.9
+    [深度增强] 第1次成功: 0.712m points=7 samples=11 hint=upper
+  [上排筛选] conf=0.91 像素(226,126) depth=0.712 base=(0.669,0.189,1.239) arm=left score=98.9
+  [上排筛选] 选择普通上排: conf=0.92 像素(410,121) depth=0.738 base=(0.666,-0.250,1.249) arm=right score=101.3
+  [上排清理模式] 选普通上排目标: conf=0.92 像素(410,121)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  选用预筛选目标: conf=0.92 像素(410,121) 深度=0.738
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.666, -0.250, 1.249)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  上排铝型条 | 右手 (Y=-0.250)
+
+  [4] 右手抓取上排铝型条
+    右手Z额外下移5.0cm
+    [right夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] right手 距离=23.2cm (0.7s)
+    [伺服] 到达(0.158,-0.273,1.128) 误差=5.6cm
+    [1.5] 上排清理模式，跳过提前视觉纠偏，避免最后阶段假深度扰动
+    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标
+    [2] 慢速接近...
+    [伺服] right手 距离=45.2cm (1.2s)
+    [伺服] 到达(0.606,-0.251,1.178) 误差=0.2cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    右手X额外前伸2.5cm
+    上排右手X额外再前伸2.5cm
+    [X补偿限幅] 上排右手X补偿 0.072 -> 0.085
+    深度=0.738 X补偿=0.085
+    [伺服] right手 距离=14.6cm (0.5s)
+    [伺服] 到达(0.731,-0.266,1.184) 误差=2.1cm
+    [闭爪前微推进] 上排目标慢速前推0.8cm，帮助夹爪包住
+    [伺服] right手 距离=0.8cm (0.3s)
+    [伺服] 到达(0.737,-0.265,1.185) 误差=0.3cm
+    [闭爪前微推进] 完成，误差=0.3cm
+    [4] 闭合夹爪...
+    [right夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.04465777777777779 effort=22.352941176470587 err=0
+    [5] 严格直线上抬...
+    [严格上抬] 锁定X=0.737 Y=-0.265，Z 1.185->1.255
+    [严格上抬] 实际上抬=6.9cm，X漂移=0.1cm，Y漂移=0.0cm
+    [6] 向后缩回...
+    [伺服] right手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.541,-0.265,1.250) 误差=0.5cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.92 cx=235 cy=230 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=267 cy=227 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=372 cy=224 source=full
+    [YOLO] aluminum-profile conf=0.88 cx=340 cy=225 source=full
+    [YOLO] conf阈值=0.50 共检测到 4 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick008_upper_right_verified_success.jpg
+  [视觉验证] verified_success：原目标区域清空 best_iou=0.00 dist=206.2px
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 右手末端额外绕自身Z轴横向旋转 90.0 度，像左手一样横过来放
+    [放料规划] 右手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.577,0.741,1.219)
+    [5.3.1] 先抬到过箱高度: 当前Z=1.046 -> 过箱Z=1.269（放料Z+5cm, dur=0.45s）
+    [伺服] right手 距离=22.3cm (0.7s)
+    [伺服] 到达(0.575,0.500,1.257) 误差=1.5cm
+    [5.3.2] 保持过箱高度，水平直线移动到箱子上方
+    [伺服] right手 距离=24.2cm (0.8s)
+    [伺服] 到达(0.576,0.732,1.267) 误差=0.9cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] right手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.576,0.740,1.218) 误差=0.2cm
+    [5.4] 松开夹爪，放入箱子
+    [right夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick008_upper_right_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] right手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.576,0.741,1.296) 误差=0.2cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00019
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00020
+    [6.3.3] 上排清理模式：腰部回到直腰上排待机点
+    [上排清理-腰部] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [6.4] 上排清理模式：头部预置到下一轮上排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(410,121) base=(0.666, -0.25, 1.249) status=verified_success 冷却2轮，到第11轮
+  [库存地图v64] 更新 slot=upper:px11:y-3 status=verified_success success_like=1
+[SUMMARY] pick=8 row=上排 arm=right status=verified_success conf=0.92 pixel=(410,121) depth=0.738 base=(0.666,-0.250,1.249) mode=normal verify_iou=0.00 verify_dist=206.16983290481662 verify_reason=target_area_clear verify_img=/data/robot_test/verify_debug/v89_pick008_upper_right_verified_success.jpg cycle_s=41.49 robot_active_s=41.49 refill_pause_in_cycle_s=0.00 inventory_slot=upper:px11:y-3 batch=1 quality_grade=OK gripper_effort=22.352941176470587 drop_debug_img=/data/robot_test/drop_debug/v89_pick008_upper_right_after_release.jpg v89_verify_img=1
+
+  第 8 根（上排）已放入箱子（右手，状态=verified_success），准备下一轮
+
+=======================================================
+  第 9 轮（已完成 8 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 上排清理模式：下排已连续多轮无有效目标，本轮直接直腰检测/抓上排
+    [上排清理-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+
+  [1] 低头检测（直腰上排清理状态）
+    [YOLO] aluminum-profile conf=0.92 cx=262 cy=124 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=343 cy=122 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=226 cy=126 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=379 cy=121 source=full
+    [YOLO] conf阈值=0.50 共检测到 4 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.91 像素(226,126)
+  [上排清理模式] 本轮跳过下排筛选，直接筛选上排目标
+    [深度增强] 第1次成功: 0.706m points=7 samples=17 hint=upper
+  [上排中线] conf=0.92 像素(262,124) depth=0.706 base=(0.658,0.104,1.246) 优先left手 score=146.1
+    [深度增强] 第1次成功: 0.736m points=7 samples=8 hint=upper
+  [上排中线] conf=0.91 像素(343,122) depth=0.736 base=(0.675,-0.088,1.246) 优先right手 score=142.4
+    [深度增强] 第1次成功: 0.708m points=7 samples=10 hint=upper
+  [上排筛选] conf=0.91 像素(226,126) depth=0.708 base=(0.665,0.188,1.240) arm=left score=99.3
+    [深度增强] 第1次成功: 0.735m points=7 samples=17 hint=upper
+  [上排筛选] conf=0.91 像素(379,121) depth=0.735 base=(0.669,-0.174,1.249) arm=right score=96.6
+  [上排筛选] 选择普通上排: conf=0.91 像素(226,126) depth=0.708 base=(0.665,0.188,1.240) arm=left score=99.3
+  [上排清理模式] 选普通上排目标: conf=0.91 像素(226,126)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  选用预筛选目标: conf=0.91 像素(226,126) 深度=0.708
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.665, 0.188, 1.240)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  上排铝型条 | 左手 (Y=0.188)
+
+  [4] 左手抓取上排铝型条
+    左手抓取Z额外下移2.0cm
+    [上排左手Y补偿v75] 目标Y 0.188 -> 指令Y 0.138（标准右移5.0cm）
+    [left夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] left手 距离=30.4cm (0.9s)
+    [伺服] 到达(0.303,0.177,1.146) 误差=6.9cm
+    [1.5] 上排清理模式，跳过提前视觉纠偏，避免最后阶段假深度扰动
+    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标
+    [2] 慢速接近...
+    [伺服] left手 距离=30.6cm (0.9s)
+    [伺服] 到达(0.606,0.142,1.197) 误差=0.6cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    上排左手X额外前伸1.5cm
+    [X补偿限幅] 上排左手X补偿 0.067 -> 0.070
+    深度=0.708 X补偿=0.070
+    [伺服] left手 距离=12.9cm (0.5s)
+    [伺服] 到达(0.726,0.145,1.201) 误差=1.0cm
+    [闭爪前微推进] 上排目标慢速前推0.8cm，帮助夹爪包住
+    [伺服] left手 距离=0.8cm (0.3s)
+    [伺服] 到达(0.735,0.147,1.199) 误差=0.3cm
+    [闭爪前微推进] 完成，误差=0.3cm
+    [4] 闭合夹爪...
+    [left夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.013835624999999966 effort=22.58823529411765 err=0
+    [5] 严格直线上抬...
+    左手上抬高度减少2cm
+    [严格上抬] 锁定X=0.735 Y=0.147，Z 1.199->1.249
+    [严格上抬] 实际上抬=4.8cm，X漂移=0.2cm，Y漂移=0.2cm
+    [6] 向后缩回...
+    [伺服] left手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.541,0.152,1.241) 误差=0.8cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.90 cx=267 cy=228 source=full
+    [YOLO] aluminum-profile conf=0.89 cx=340 cy=225 source=full
+    [YOLO] aluminum-profile conf=0.86 cx=373 cy=224 source=full
+    [YOLO] aluminum-profile conf=0.72 cx=221 cy=252 source=full
+    [YOLO] conf阈值=0.50 共检测到 4 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick009_upper_left_verified_success.jpg
+  [视觉验证] verified_success：原目标区域清空 best_iou=0.00 dist=126.1px
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 左手末端额外绕自身Z轴横向旋转 90.0 度
+    [放料规划] 左手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.315,0.761,1.188)
+    [5.3.1] 先抬到过箱高度: 当前Z=1.074 -> 过箱Z=1.238（放料Z+5cm, dur=0.45s）
+    [伺服] left手 距离=16.5cm (0.7s)
+    [伺服] 到达(0.172,0.593,1.231) 误差=0.8cm
+    [5.3.2] 保持过箱高度，水平直线移动到箱子上方
+    [伺服] left手 距离=22.1cm (0.8s)
+    [伺服] 到达(0.309,0.760,1.236) 误差=0.7cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] left手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.314,0.762,1.187) 误差=0.3cm
+    [5.4] 松开夹爪，放入箱子
+    [left夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick009_upper_left_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] left手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.314,0.766,1.265) 误差=0.4cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00021
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00022
+    [6.3.3] 上排清理模式：腰部回到直腰上排待机点
+    [上排清理-腰部] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [6.4] 上排清理模式：头部预置到下一轮上排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(226,126) base=(0.665, 0.188, 1.24) status=verified_success 冷却2轮，到第12轮
+  [库存地图v64] 更新 slot=upper:px6:y2 status=verified_success success_like=1
+[SUMMARY] pick=9 row=上排 arm=left status=verified_success conf=0.91 pixel=(226,126) depth=0.708 base=(0.665,0.188,1.240) mode=normal verify_iou=0.00 verify_dist=126.09916732476864 verify_reason=target_area_clear verify_img=/data/robot_test/verify_debug/v89_pick009_upper_left_verified_success.jpg cycle_s=40.96 robot_active_s=40.96 refill_pause_in_cycle_s=0.00 inventory_slot=upper:px6:y2 batch=1 quality_grade=OK gripper_effort=22.58823529411765 drop_debug_img=/data/robot_test/drop_debug/v89_pick009_upper_left_after_release.jpg v89_verify_img=1
+
+  第 9 根（上排）已放入箱子（左手，状态=verified_success），准备下一轮
+
+=======================================================
+  第 10 轮（已完成 9 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 上排清理模式：下排已连续多轮无有效目标，本轮直接直腰检测/抓上排
+    [上排清理-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+
+  [1] 低头检测（直腰上排清理状态）
+    [YOLO] aluminum-profile conf=0.94 cx=262 cy=124 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=342 cy=121 source=full
+    [YOLO] aluminum-profile conf=0.91 cx=379 cy=121 source=full
+    [YOLO] conf阈值=0.50 共检测到 3 根铝型条
+
+  [2] 初选目标: conf=0.94 像素(262,124)
+  [上排清理模式] 本轮跳过下排筛选，直接筛选上排目标
+    [深度增强] 第1次成功: 0.707m points=7 samples=16 hint=upper
+  [上排中线] conf=0.94 像素(262,124) depth=0.707 base=(0.659,0.104,1.245) 优先left手 score=148.0
+    [深度增强] 第2次成功: 0.730m points=7 samples=8 hint=upper
+  [上排中线] conf=0.91 像素(342,121) depth=0.730 base=(0.671,-0.084,1.249) 优先right手 score=142.6
+    [深度增强] 第1次成功: 0.734m points=7 samples=17 hint=upper
+  [上排筛选] conf=0.91 像素(379,121) depth=0.734 base=(0.668,-0.174,1.249) arm=right score=96.9
+  [上排筛选] 选择普通上排: conf=0.91 像素(379,121) depth=0.734 base=(0.668,-0.174,1.249) arm=right score=96.9
+  [上排清理模式] 选普通上排目标: conf=0.91 像素(379,121)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  选用预筛选目标: conf=0.91 像素(379,121) 深度=0.734
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.668, -0.174, 1.249)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  上排铝型条 | 右手 (Y=-0.174)
+
+  [4] 右手抓取上排铝型条
+    右手Z额外下移5.0cm
+    [right夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] right手 距离=29.5cm (0.9s)
+    [伺服] 到达(0.156,-0.210,1.128) 误差=6.3cm
+    [1.5] 上排清理模式，跳过提前视觉纠偏，避免最后阶段假深度扰动
+    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标
+    [2] 慢速接近...
+    [伺服] right手 距离=45.7cm (1.2s)
+    [伺服] 到达(0.608,-0.176,1.177) 误差=0.3cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    右手X额外前伸2.5cm
+    上排右手X额外再前伸2.5cm
+    [X补偿限幅] 上排右手X补偿 0.076 -> 0.085
+    深度=0.734 X补偿=0.085
+    [伺服] right手 距离=14.6cm (0.5s)
+    [伺服] 到达(0.732,-0.194,1.185) 误差=2.2cm
+    [闭爪前微推进] 上排目标慢速前推0.8cm，帮助夹爪包住
+    [伺服] right手 距离=0.8cm (0.3s)
+    [伺服] 到达(0.737,-0.194,1.185) 误差=0.2cm
+    [闭爪前微推进] 完成，误差=0.2cm
+    [4] 闭合夹爪...
+    [right夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.04062374999999996 effort=22.470588235294116 err=0
+    [5] 严格直线上抬...
+    [严格上抬] 锁定X=0.738 Y=-0.194，Z 1.185->1.255
+    [严格上抬] 实际上抬=6.9cm，X漂移=0.1cm，Y漂移=0.0cm
+    [6] 向后缩回...
+    [伺服] right手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.543,-0.194,1.249) 误差=0.6cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.95 cx=342 cy=224 source=full
+    [YOLO] aluminum-profile conf=0.92 cx=267 cy=228 source=full
+    [YOLO] aluminum-profile conf=0.84 cx=394 cy=249 source=full
+    [YOLO] conf阈值=0.50 共检测到 3 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick010_upper_right_verified_success.jpg
+  [视觉验证] verified_success：原目标区域清空 best_iou=0.00 dist=154.9px
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 右手末端额外绕自身Z轴横向旋转 90.0 度，像左手一样横过来放
+    [放料规划] 右手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.577,0.741,1.219)
+    [5.3.1] 先抬到过箱高度: 当前Z=1.051 -> 过箱Z=1.269（放料Z+5cm, dur=0.45s）
+    [伺服] right手 距离=21.8cm (0.7s)
+    [伺服] 到达(0.510,0.516,1.259) 误差=1.3cm
+    [5.3.2] 保持过箱高度，水平直线移动到箱子上方
+    [伺服] right手 距离=23.5cm (0.8s)
+    [伺服] 到达(0.574,0.734,1.267) 误差=0.8cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] right手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.576,0.741,1.218) 误差=0.2cm
+    [5.4] 松开夹爪，放入箱子
+    [right夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick010_upper_right_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] right手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.575,0.742,1.296) 误差=0.2cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00023
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00024
+    [6.3.3] 上排清理模式：腰部回到直腰上排待机点
+    [上排清理-腰部] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [6.4] 上排清理模式：头部预置到下一轮上排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(379,121) base=(0.668, -0.174, 1.249) status=verified_success 冷却2轮，到第13轮
+  [库存地图v64] 更新 slot=upper:px10:y-2 status=verified_success success_like=1
+[SUMMARY] pick=10 row=上排 arm=right status=verified_success conf=0.91 pixel=(379,121) depth=0.734 base=(0.668,-0.174,1.249) mode=normal verify_iou=0.00 verify_dist=154.8967397978408 verify_reason=target_area_clear verify_img=/data/robot_test/verify_debug/v89_pick010_upper_right_verified_success.jpg cycle_s=41.53 robot_active_s=41.53 refill_pause_in_cycle_s=0.00 inventory_slot=upper:px10:y-2 batch=1 quality_grade=OK gripper_effort=22.470588235294116 drop_debug_img=/data/robot_test/drop_debug/v89_pick010_upper_right_after_release.jpg v89_verify_img=1
+
+  第 10 根（上排）已放入箱子（右手，状态=verified_success），准备下一轮
+
+=======================================================
+  第 11 轮（已完成 10 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 上排清理模式：下排已连续多轮无有效目标，本轮直接直腰检测/抓上排
+    [上排清理-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+
+  [1] 低头检测（直腰上排清理状态）
+    [YOLO] aluminum-profile conf=0.94 cx=345 cy=121 source=full
+    [YOLO] aluminum-profile conf=0.93 cx=263 cy=124 source=full
+    [YOLO] conf阈值=0.50 共检测到 2 根铝型条
+    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标
+
+  [2] 初选目标: conf=0.93 像素(263,124)
+  [上排清理模式] 本轮跳过下排筛选，直接筛选上排目标
+    [深度增强] 第1次成功: 0.727m points=7 samples=17 hint=upper
+  [上排中线] conf=0.94 像素(345,121) depth=0.727 base=(0.667,-0.091,1.250) 优先right手 score=146.1
+    [深度增强] 第1次成功: 0.707m points=7 samples=16 hint=upper
+  [上排中线] conf=0.93 像素(263,124) depth=0.707 base=(0.659,0.102,1.245) 优先left手 score=147.4
+  [上排中线] 没有普通上排，选择中线上排: conf=0.93 像素(263,124) depth=0.707 base=(0.659,0.102,1.245) 优先left手 score=147.4
+  [上排清理模式] 选中线上排目标: conf=0.93 像素(263,124)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  选用预筛选目标: conf=0.93 像素(263,124) 深度=0.707
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.659, 0.102, 1.245)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  上排铝型条 | 左手 (Y=0.102)
+  [中线模式] 上排中线目标，优先左手；横向对齐失败会换另一只手试一次
+
+  [4] 左手抓取上排铝型条
+    左手抓取Z额外下移2.0cm
+    [上排左手Y补偿v75] 目标Y 0.102 -> 指令Y 0.052（标准右移5.0cm）
+    [left夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] left手 距离=38.4cm (1.1s)
+    [伺服] 到达(0.345,0.135,1.159) 误差=11.1cm
+    [上排容差] 横向对齐误差 11.1cm，允许继续慢速接近
+    [1.5] 上排清理模式，跳过提前视觉纠偏，避免最后阶段假深度扰动
+    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标
+    [2] 慢速接近...
+    [伺服] left手 距离=26.8cm (0.8s)
+    [伺服] 到达(0.600,0.059,1.202) 误差=0.8cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    上排左手X额外前伸1.5cm
+    [X补偿限幅] 上排左手X补偿 0.068 -> 0.070
+    深度=0.707 X补偿=0.070
+    [伺服] left手 距离=12.9cm (0.5s)
+    [伺服] 到达(0.718,0.063,1.207) 误差=1.6cm
+    [闭爪前微推进] 上排目标慢速前推0.8cm，帮助夹爪包住
+    [伺服] left手 距离=0.8cm (0.3s)
+    [伺服] 到达(0.726,0.066,1.206) 误差=0.3cm
+    [闭爪前微推进] 完成，误差=0.3cm
+    [4] 闭合夹爪...
+    [left夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.018447499999999957 effort=22.470588235294116 err=0
+    [5] 严格直线上抬...
+    左手上抬高度减少2cm
+    [严格上抬] 锁定X=0.726 Y=0.065，Z 1.206->1.256
+    [严格上抬] 实际上抬=4.8cm，X漂移=0.3cm，Y漂移=0.2cm
+    [6] 向后缩回...
+    [伺服] left手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.535,0.071,1.247) 误差=0.9cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.94 cx=342 cy=224 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick011_upper_left_verified_success.jpg
+  [视觉验证] verified_success：原目标区域清空 best_iou=0.00 dist=127.4px
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 左手末端额外绕自身Z轴横向旋转 90.0 度
+    [放料规划] 左手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.315,0.761,1.188)
+    [5.3.1] 先抬到过箱高度: 当前Z=1.075 -> 过箱Z=1.238（放料Z+5cm, dur=0.45s）
+    [伺服] left手 距离=16.4cm (0.7s)
+    [伺服] 到达(0.249,0.573,1.228) 误差=1.3cm
+    [5.3.2] 保持过箱高度，水平直线移动到箱子上方
+    [伺服] left手 距离=20.0cm (0.8s)
+    [伺服] 到达(0.312,0.761,1.236) 误差=0.4cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] left手 距离=4.8cm (0.5s)
+    [伺服] 到达(0.315,0.762,1.187) 误差=0.3cm
+    [5.4] 松开夹爪，放入箱子
+    [left夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick011_upper_left_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] left手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.315,0.766,1.264) 误差=0.4cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00025
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00026
+    [6.3.3] 上排清理模式：腰部回到直腰上排待机点
+    [上排清理-腰部] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [6.4] 上排清理模式：头部预置到下一轮上排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(263,124) base=(0.659, 0.102, 1.245) status=verified_success 冷却2轮，到第14轮
+  [库存地图v64] 更新 slot=upper:px7:y1 status=verified_success success_like=1
+[SUMMARY] pick=11 row=上排 arm=left status=verified_success conf=0.93 pixel=(263,124) depth=0.707 base=(0.659,0.102,1.245) mode=center verify_iou=0.00 verify_dist=127.4401820463232 verify_reason=target_area_clear verify_img=/data/robot_test/verify_debug/v89_pick011_upper_left_verified_success.jpg cycle_s=40.87 robot_active_s=40.87 refill_pause_in_cycle_s=0.00 inventory_slot=upper:px7:y1 batch=1 quality_grade=OK gripper_effort=22.470588235294116 drop_debug_img=/data/robot_test/drop_debug/v89_pick011_upper_left_after_release.jpg v89_verify_img=1
+
+  第 11 根（上排）已放入箱子（左手，状态=verified_success），准备下一轮
+
+=======================================================
+  第 12 轮（已完成 11 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 上排清理模式：下排已连续多轮无有效目标，本轮直接直腰检测/抓上排
+    [上排清理-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+
+  [1] 低头检测（直腰上排清理状态）
+    [YOLO] aluminum-profile conf=0.94 cx=345 cy=121 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+  [多角度复查] 当前只检测到 1 个候选，触发扫描
+  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标
+    [多角度复查] 头部角度 1/7: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.94 cx=345 cy=121 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.725m points=7 samples=17 hint=None
+  [扫描候选] 上排 中线 conf=0.94 像素(345,121) depth=0.725 base=(0.666,-0.091,1.250) arm=right score=93.1
+    [多角度复查] 头部角度 2/7: [0.0, 0.18, 0.3]
+    [YOLO] aluminum-profile conf=0.93 cx=361 cy=117 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.720m points=7 samples=14 hint=None
+  [已处理冷却] 跳过疑似已处理目标: pixel_dist=18.4px base_dist=5.3cm 冷却到第13轮 status=verified_success
+    [多角度复查] 头部角度 3/7: [0.0, -0.18, 0.3]
+    [YOLO] aluminum-profile conf=0.93 cx=333 cy=121 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.725m points=7 samples=20 hint=None
+  [扫描候选] 上排 中线 conf=0.93 像素(333,121) depth=0.725 base=(0.668,-0.068,1.255) arm=right score=91.3
+    [多角度复查] 头部角度 4/7: [0.0, 0.28, 0.3]
+    [YOLO] aluminum-profile conf=0.93 cx=361 cy=118 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.720m points=7 samples=15 hint=None
+  [已处理冷却] 跳过疑似已处理目标: pixel_dist=18.2px base_dist=5.3cm 冷却到第13轮 status=verified_success
+    [多角度复查] 头部角度 5/7: [0.0, -0.28, 0.3]
+    [YOLO] aluminum-profile conf=0.93 cx=332 cy=121 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.727m points=7 samples=20 hint=None
+  [扫描候选] 上排 中线 conf=0.93 像素(332,121) depth=0.727 base=(0.670,-0.066,1.254) arm=right score=91.1
+    [多角度复查] 头部角度 6/7: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.93 cx=348 cy=76 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.682m points=7 samples=16 hint=None
+  [扫描候选] 上排 中线 conf=0.93 像素(348,76) depth=0.682 base=(0.654,-0.093,1.263) arm=right score=91.4
+    [多角度复查] 头部角度 7/7: [0.0, 0.0, 0.18]
+    [YOLO] aluminum-profile conf=0.94 cx=344 cy=164 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.762m points=7 samples=17 hint=None
+  [扫描候选] 上排 中线 conf=0.94 像素(344,164) depth=0.762 base=(0.682,-0.093,1.234) arm=right score=90.1
+  [多角度复查] 最终选择上排中线目标: angle=1/7 conf=0.94 像素(345,121) depth=0.725 base=(0.666,-0.091,1.250) arm=right score=93.1
+  [多角度复查] 选中上排目标: conf=0.94 像素(345,121) depth=0.725 base=(0.666,-0.091,1.250)
+  [扫描接管] 已有多角度可信目标，忽略当前画面的临时跳过过滤，直接使用扫描目标
+
+  [2] 初选目标: conf=0.94 像素(345,121)
+  [扫描接管] 使用多角度复查选中的上排目标: conf=0.94 像素(345,121) depth=0.725 base=(0.666,-0.091,1.250)
+  [扫描接管] 扫描目标属于上排：先直腰，不重新检测，直接用扫描base坐标抓取
+    [扫描上排-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+  [姿态锁定] 本轮已锁定上排目标，跳过下排确认，保持直腰直接抓取
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  选用预筛选目标: conf=0.94 像素(345,121) 深度=0.725
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.666, -0.091, 1.250)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  上排铝型条 | 右手 (Y=-0.091)
+  [中线模式] 上排中线目标，优先右手；横向对齐失败会换另一只手试一次
+
+  [4] 右手抓取上排铝型条
+    右手Z额外下移5.0cm
+    [right夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] right手 距离=36.9cm (1.0s)
+    [伺服] 到达(0.159,-0.203,1.127) 误差=12.3cm
+    [上排容差] 横向对齐误差 12.3cm，允许继续慢速接近
+    [1.5] 上排清理模式，跳过提前视觉纠偏，避免最后阶段假深度扰动
+    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标
+    [2] 慢速接近...
+    [伺服] right手 距离=46.4cm (1.2s)
+    [伺服] 到达(0.604,-0.096,1.178) 误差=0.5cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    右手X额外前伸2.5cm
+    上排右手X额外再前伸2.5cm
+    [X补偿限幅] 上排右手X补偿 0.085 -> 0.085
+    深度=0.725 X补偿=0.085
+    [伺服] right手 距离=14.7cm (0.5s)
+    [伺服] 到达(0.725,-0.117,1.186) 误差=2.8cm
+    [闭爪前微推进] 上排目标慢速前推0.8cm，帮助夹爪包住
+    [伺服] right手 距离=0.8cm (0.3s)
+    [伺服] 到达(0.731,-0.118,1.187) 误差=0.3cm
+    [闭爪前微推进] 完成，误差=0.3cm
+    [4] 闭合夹爪...
+    [right夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.04869180555555552 effort=22.352941176470587 err=0
+    [5] 严格直线上抬...
+    [严格上抬] 锁定X=0.731 Y=-0.118，Z 1.187->1.257
+    [严格上抬] 实际上抬=6.9cm，X漂移=0.2cm，Y漂移=-0.0cm
+    [6] 向后缩回...
+    [伺服] right手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.538,-0.119,1.250) 误差=0.7cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.56 cx=357 cy=252 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick012_upper_right_verified_success.jpg
+  [视觉验证] verified_success：原目标区域清空 best_iou=0.00 dist=131.5px
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 右手末端额外绕自身Z轴横向旋转 90.0 度，像左手一样横过来放
+    [放料规划] 右手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.577,0.741,1.219)
+    [5.3.1] 先抬到过箱高度: 当前Z=1.061 -> 过箱Z=1.269（放料Z+5cm, dur=0.45s）
+    [伺服] right手 距离=20.9cm (0.7s)
+    [伺服] 到达(0.440,0.526,1.260) 误差=1.1cm
+    [5.3.2] 保持过箱高度，水平直线移动到箱子上方
+    [伺服] right手 距离=25.5cm (0.8s)
+    [伺服] 到达(0.572,0.733,1.267) 误差=0.9cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] right手 距离=4.9cm (0.5s)
+    [伺服] 到达(0.575,0.741,1.218) 误差=0.2cm
+    [5.4] 松开夹爪，放入箱子
+    [right夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick012_upper_right_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] right手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.574,0.743,1.296) 误差=0.3cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00027
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00028
+    [6.3.3] 上排清理模式：腰部回到直腰上排待机点
+    [上排清理-腰部] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [6.4] 上排清理模式：头部预置到下一轮上排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(345,121) base=(0.666, -0.091, 1.25) status=verified_success 冷却2轮，到第15轮
+  [库存地图v64] 更新 slot=upper:px9:y-1 status=verified_success success_like=1
+[SUMMARY] pick=12 row=上排 arm=right status=verified_success conf=0.94 pixel=(345,121) depth=0.725 base=(0.666,-0.091,1.250) mode=center verify_iou=0.00 verify_dist=131.54847015454038 verify_reason=target_area_clear verify_img=/data/robot_test/verify_debug/v89_pick012_upper_right_verified_success.jpg cycle_s=55.56 robot_active_s=55.56 refill_pause_in_cycle_s=0.00 inventory_slot=upper:px9:y-1 batch=1 quality_grade=OK gripper_effort=22.352941176470587 drop_debug_img=/data/robot_test/drop_debug/v89_pick012_upper_right_after_release.jpg v89_verify_img=1
+
+  第 12 根（上排）已放入箱子（右手，状态=verified_success），准备下一轮
+
+=======================================================
+  第 13 轮（已完成 12 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 上排清理模式：下排已连续多轮无有效目标，本轮直接直腰检测/抓上排
+    [上排清理-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+
+  [1] 低头检测（直腰上排清理状态）
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] 跳过 roi_lower_half（面积156 < 260，可能是挂钩）
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+  [多角度复查] 当前只检测到 0 个候选，触发扫描
+  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标
+    [多角度复查] 头部角度 1/7: [0.0, 0.0, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 2/7: [0.0, 0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 3/7: [0.0, -0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 4/7: [0.0, 0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 5/7: [0.0, -0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 6/7: [0.0, 0.0, 0.42]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 7/7: [0.0, 0.0, 0.18]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+  [多角度复查] 所有角度都没有找到可信目标
+  第一次没检测到，开始多角度复查，避免漏掉最后一根...
+    [retry] 头部角度 1/4: [0.0, 0.0, 0.22] conf=0.30
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.30 共检测到 0 根铝型条
+    [retry] 头部角度 2/4: [0.0, 0.0, 0.34] conf=0.30
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] 跳过 roi_lower_half（面积138 < 260，可能是挂钩）
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.30 共检测到 0 根铝型条
+    [retry] 头部角度 3/4: [0.1, 0.0, 0.3] conf=0.30
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.30 共检测到 0 根铝型条
+    [retry] 头部角度 4/4: [-0.1, 0.0, 0.3] conf=0.30
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] aluminum-profile conf=0.64 cx=147 cy=171 source=roi_lower_half
+    [YOLO] aluminum-profile conf=0.57 cx=150 cy=174 source=roi_left_side
+    [YOLO] 跳过 roi_left_side（面积115 < 260，可能是挂钩）
+    [YOLO] aluminum-profile conf=0.29 cx=187 cy=241 source=roi_left_side
+    [YOLO增强] 增强检测合并后 2 个候选
+    [YOLO] conf阈值=0.30 共检测到 2 根铝型条
+    [retry] 找到 2 根，保持当前头部角度用于坐标计算: [-0.1, 0.0, 0.3]
+    [复查] 保持检测头部角度用于坐标计算: [-0.1, 0.0, 0.3]
+
+  [2] 初选目标: conf=0.64 像素(147,171)
+  [上排清理复查] 当前目标明显在下半区，立即确认下排，不再隔轮等待
+  [下排确认] 弯腰多角度确认下排是否已清空
+    [下排确认-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [下排确认] 头部角度 1/3: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.76 cx=169 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排确认] 头部角度 2/3: [0.0, 0.16, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] aluminum-profile conf=0.59 cx=194 cy=104 source=enhanced_full
+    [YOLO] aluminum-profile conf=0.70 cx=193 cy=101 source=roi_rack_all
+    [YOLO] aluminum-profile conf=0.58 cx=251 cy=235 source=roi_left_side
+    [YOLO增强] 增强检测合并后 2 个候选
+    [YOLO] conf阈值=0.50 共检测到 2 根铝型条
+    [深度增强] 第1次成功: 1.081m points=7 samples=20 hint=lower
+  [EmptyMode v75] GHOST_TARGET_BLOCKED：下排 source=roi_left_side conf=0.58 depth=1.081 baseX=0.945，不进入抓取
+  [下排筛选] 没有可信下排候选
+  [下排确认] 看到疑似下排但深度/坐标不可信: conf=0.58 像素(251,235)，不判空
+    [下排确认] 头部角度 3/3: [0.0, -0.16, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [下排确认] 当前角度未检测到候选
+  [下排确认] 多角度看到疑似下排但深度失败，结果未知；不能判定下排清空
+  [上排清理复查] 下排确认结果未知，退出上排清理并重试
+
+=======================================================
+  第 13 轮（已完成 12 根）
+
+  [0] 回到抓取准备姿态
+    [关节] left 回位 第1/3次 cmd_id=left_joint_return-00029
+    [关节] left 回位 第1/3次 cmd_id=left_joint_return-00030
+    [关节] right 回位 第1/3次 cmd_id=right_joint_return-00031
+    [关节] right 回位 第1/3次 cmd_id=right_joint_return-00032
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.75 cx=169 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+  [多角度复查] 当前只检测到 1 个候选，触发扫描
+  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标
+    [多角度复查] 头部角度 1/7: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.79 cx=170 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.722m points=7 samples=17 hint=None
+  [扫描候选] 上排 普通 conf=0.79 像素(170,83) depth=0.722 base=(0.722,0.381,1.215) arm=left score=89.1
+    [多角度复查] 头部角度 2/7: [0.0, 0.18, 0.3]
+    [YOLO] aluminum-profile conf=0.51 cx=195 cy=101 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.754m points=7 samples=13 hint=None
+  [扫描候选] 上排 普通 conf=0.51 像素(195,101) depth=0.754 base=(0.743,0.331,1.221) arm=left score=-1000000.0
+    [多角度复查] 头部角度 3/7: [0.0, -0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 4/7: [0.0, 0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] aluminum-profile conf=0.69 cx=194 cy=105 source=enhanced_full
+    [YOLO] aluminum-profile conf=0.72 cx=193 cy=101 source=roi_rack_all
+    [YOLO增强] 增强检测合并后 1 个候选
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.752m points=7 samples=14 hint=None
+  [扫描候选] 上排 普通 conf=0.72 像素(193,101) depth=0.752 base=(0.741,0.335,1.222) arm=left score=78.4
+    [多角度复查] 头部角度 5/7: [0.0, -0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 6/7: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.86 cx=167 cy=63 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.710m points=7 samples=19 hint=None
+  [扫描候选] 上排 普通 conf=0.86 像素(167,63) depth=0.710 base=(0.728,0.382,1.166) arm=left score=94.4
+    [多角度复查] 头部角度 7/7: [0.0, 0.0, 0.18]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+  [多角度复查] 最终选择上排普通目标: angle=6/7 conf=0.86 像素(167,63) depth=0.710 base=(0.728,0.382,1.166) arm=left score=94.4
+  [多角度复查] 选中上排目标: conf=0.86 像素(167,63) depth=0.710 base=(0.728,0.382,1.166)
+  [扫描接管] 已有多角度可信目标，忽略当前画面的临时跳过过滤，直接使用扫描目标
+
+  [2] 初选目标: conf=0.86 像素(167,63)
+  [扫描接管] 使用多角度复查选中的上排目标: conf=0.86 像素(167,63) depth=0.710 base=(0.728,0.382,1.166)
+  [扫描接管] 扫描目标属于上排：先直腰，不重新检测，直接用扫描base坐标抓取
+    [扫描上排-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+  [姿态锁定] 本轮已锁定上排目标，跳过下排确认，保持直腰直接抓取
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  选用预筛选目标: conf=0.86 像素(167,63) 深度=0.710
+  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算
+  base_link: (0.728, 0.382, 1.166)
+  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令
+  上排铝型条 | 左手 (Y=0.382)
+
+  [4] 左手抓取上排铝型条
+    左手抓取Z额外下移2.0cm
+    [上排左手Y补偿v75] 目标Y 0.382 -> 指令Y 0.352（最左侧外移2cm：右移3.0cm）
+    [left夹爪] 张开(-0.78rad)
+    [1] 横向对齐...
+    [伺服] left手 距离=9.2cm (0.4s)
+    [伺服] 到达(0.286,0.356,1.125) 误差=0.5cm
+    [1.5] 扫描锁定目标，跳过提前视觉纠偏，避免边缘目标被误纠偏
+    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标
+    [2] 慢速接近...
+    [伺服] left手 距离=38.2cm (1.1s)
+    [伺服] 到达(0.664,0.352,1.126) 误差=0.4cm
+    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机
+    [3] 精确推进...
+    上排左手X额外前伸1.5cm
+    [X补偿限幅] 上排左手X补偿 0.065 -> 0.070
+    深度=0.710 X补偿=0.070
+    [伺服] left手 距离=13.4cm (0.5s)
+    [伺服] 到达(0.765,0.348,1.137) 误差=3.5cm
+    [闭爪前微推进] 精确推进误差偏大，跳过微推进，避免顶料
+    [4] 闭合夹爪...
+    [left夹爪] 闭合(0.00rad)
+    [夹爪状态] position=-0.0 effort=22.470588235294116 err=0
+    [5] 严格直线上抬...
+    左手上抬高度减少2cm
+    [严格上抬] 锁定X=0.766 Y=0.348，Z 1.137->1.187
+    [严格上抬] 实际上抬=4.9cm，X漂移=-0.0cm，Y漂移=0.0cm
+    [6] 向后缩回...
+    [伺服] left手 距离=20.0cm (0.9s)
+    [伺服] 到达(0.568,0.349,1.182) 误差=0.5cm
+  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在
+    [YOLO] aluminum-profile conf=0.60 cx=436 cy=58 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+  [验证图] 调试图已保存: /data/robot_test/verify_debug/v89_pick013_upper_left_verified_success.jpg
+  [视觉验证] verified_success：原目标区域清空 best_iou=0.00 dist=269.0px
+
+  [5] 直起腰 / 只转腰 / 放入箱子
+    [5.1] 第1点：直起腰，只控制腰部
+    [直起腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [5.2] 第2点：只转腰，只控制腰部，手臂不动
+    [只转腰-提速] 第1/2次 目标腰部关节=['-0.050', '0.263', '-0.017', '-0.416', '1.228']
+    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置
+    [放料姿态] 左手末端额外绕自身Z轴横向旋转 90.0 度
+    [放料规划] 左手放料点偏移 X=13.0cm Y=0.0cm Z=0.0cm -> pos=(0.315,0.761,1.188)
+    [5.3.1] 先抬到过箱高度: 当前Z=1.025 -> 过箱Z=1.238（放料Z+5cm, dur=0.45s）
+    [伺服] left手 距离=21.3cm (0.7s)
+    [伺服] 到达(-0.021,0.644,1.234) 误差=0.5cm
+    [5.3.2] 保持过箱高度，水平直线移动到箱子上方
+    [伺服] left手 距离=35.7cm (0.8s)
+    [伺服] 到达(0.293,0.755,1.237) 误差=2.4cm
+    [5.3.3] 到箱子上方后，垂直下降到放料高度
+    [伺服] left手 距离=5.4cm (0.5s)
+    [伺服] 到达(0.309,0.761,1.188) 误差=0.6cm
+    [5.4] 松开夹爪，放入箱子
+    [left夹爪] 张开(-0.78rad)
+  [放箱调试图] 已保存: /data/robot_test/drop_debug/v89_pick013_upper_left_after_release.jpg
+    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出
+
+  [6] 放料后原路返回，准备下一轮
+    [6.1] 手臂从箱子中上抬退出
+    [伺服] left手 距离=8.0cm (0.4s)
+    [伺服] 到达(0.310,0.766,1.266) 误差=0.5cm
+    [6.2] 腰部从放料方向转回直腰点
+    [腰部转回] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服
+    [6.3.1] 左臂关节回RETRACT
+    [关节] left 回位 第1/2次 cmd_id=left_joint_return-00033
+    [6.3.2] 右臂关节回RETRACT
+    [关节] right 回位 第1/2次 cmd_id=right_joint_return-00034
+    [6.3.3] 腰部回到弯腰抓料待机点
+    [抓料待机-腰部] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [6.4] 头部预置到下一轮下排检测姿态
+    [6] 已回到下一轮抓取准备状态
+  [已处理冷却] 记录目标 pixel=(167,63) base=(0.728, 0.382, 1.166) status=verified_success 冷却2轮，到第16轮
+  [库存地图v64] 更新 slot=upper:px4:y5 status=verified_success success_like=1
+[SUMMARY] pick=13 row=上排 arm=left status=verified_success conf=0.86 pixel=(167,63) depth=0.710 base=(0.728,0.382,1.166) mode=normal verify_iou=0.00 verify_dist=269.04646438858845 verify_reason=target_area_clear verify_img=/data/robot_test/verify_debug/v89_pick013_upper_left_verified_success.jpg cycle_s=79.22 robot_active_s=79.22 refill_pause_in_cycle_s=0.00 inventory_slot=upper:px4:y5 batch=1 quality_grade=OK gripper_effort=22.470588235294116 drop_debug_img=/data/robot_test/drop_debug/v89_pick013_upper_left_after_release.jpg v89_verify_img=1
+
+  第 13 根（上排）已放入箱子（左手，状态=verified_success），准备下一轮
+
+=======================================================
+  第 14 轮（已完成 13 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.75 cx=170 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+  [多角度复查] 当前只检测到 1 个候选，触发扫描
+  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标
+    [多角度复查] 头部角度 1/7: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.76 cx=169 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.725m points=7 samples=18 hint=None
+  [已处理冷却] 跳过疑似已处理目标: pixel_dist=20.1px base_dist=5.0cm 冷却到第16轮 status=verified_success
+    [多角度复查] 头部角度 2/7: [0.0, 0.18, 0.3]
+    [YOLO] aluminum-profile conf=0.62 cx=195 cy=102 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.759m points=7 samples=12 hint=None
+  [扫描候选] 上排 普通 conf=0.62 像素(195,102) depth=0.759 base=(0.747,0.333,1.219) arm=left score=-1000000.0
+    [多角度复查] 头部角度 3/7: [0.0, -0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] aluminum-profile conf=0.66 cx=177 cy=205 source=roi_upper_half
+    [YOLO增强] 增强检测合并后 1 个候选
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.979m points=7 samples=21 hint=None
+  [EmptyMode v75] GHOST_TARGET_BLOCKED：下排 source=roi_upper_half conf=0.66 depth=0.979 baseX=0.880，不进入抓取
+    [多角度复查] 头部角度 4/7: [0.0, 0.28, 0.3]
+    [YOLO] aluminum-profile conf=0.53 cx=424 cy=73 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 多点采样失败 hint=None
+  [扫描筛选] 像素(424,73) 深度失败，跳过
+    [多角度复查] 头部角度 5/7: [0.0, -0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 6/7: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.84 cx=166 cy=63 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.711m points=7 samples=19 hint=None
+  [已处理冷却] 跳过疑似已处理目标: pixel_dist=1.0px base_dist=0.3cm 冷却到第16轮 status=verified_success
+    [多角度复查] 头部角度 7/7: [0.0, 0.0, 0.18]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+  [最后一根确认] 候选风险较高，暂不自动抓取: conf=0.62 edge=False support=False pool=1，请继续全局复查或人工确认
+
+  [2] 初选目标: conf=0.75 像素(170,83)
+  [下排状态] 本轮无有效下排，连续次数=2/2
+  [下排确认] 弯腰多角度确认下排是否已清空
+    [下排确认-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [下排确认] 头部角度 1/3: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.77 cx=170 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排确认] 头部角度 2/3: [0.0, 0.16, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] aluminum-profile conf=0.86 cx=195 cy=108 source=enhanced_full
+    [YOLO] aluminum-profile conf=0.81 cx=193 cy=102 source=roi_rack_all
+    [YOLO增强] 增强检测合并后 1 个候选
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排确认] 头部角度 3/3: [0.0, -0.16, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [下排确认] 当前角度未检测到候选
+  [下排确认] 多角度未发现可信下排，允许进入/保持上排清理模式
+  [任务状态] 下排已确认清空，立即进入上排清理模式：连续无下排后弯腰确认empty
+  [语音提醒] 下排已确认清空，机器人切换到上排清理模式。请勿靠近。
+  [下排状态] 已弯腰确认下排为空，当前轮立即切入上排清理，后续不再每轮先弯腰
+
+  [2.5] 未找到有效下排，进入上排流程，先直腰再重新检测
+    [上排-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+  [上排筛选] 没有有效上排候选
+  [2.5] 直腰后没有有效上排目标，触发更大角度头部复查
+  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标
+    [多角度复查] 头部角度 1/7: [0.0, 0.0, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 2/7: [0.0, 0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 3/7: [0.0, -0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 4/7: [0.0, 0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 5/7: [0.0, -0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 6/7: [0.0, 0.0, 0.42]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 7/7: [0.0, 0.0, 0.18]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+  [多角度复查] 所有角度都没有找到可信目标
+  [2.5] 多角度复查仍无有效目标，进入全局复查重试，不重复双臂回位
+  [严格清空确认] 全局复查开始
+  [下排库存复查] 开始：strict clear confirm
+    [下排库存复查-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [下排库存复查] 头部角度 1/5: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.75 cx=169 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 2/5: [0.0, 0.18, 0.32]
+    [YOLO] aluminum-profile conf=0.62 cx=190 cy=92 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 3/5: [0.0, -0.18, 0.32]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [下排库存复查] 当前角度未检测到候选
+    [下排库存复查] 头部角度 4/5: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.85 cx=167 cy=63 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 5/5: [0.0, 0.0, 0.22]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [下排库存复查] 当前角度未检测到候选
+  [下排库存复查] 多角度未发现任何下排迹象，确认下排为空
+    [严格清空确认-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] 跳过 roi_lower_half（面积138 < 260，可能是挂钩）
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+  [严格清空确认] 全局无原始检测框/仅少量幽灵候选，允许累计清空
+  [清空确认] 严格复查为空: 上下排复查后仍无可信目标 (1/2)
+    [回弯腰抓料待机] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+=======================================================
+  第 14 轮（已完成 13 根）
+
+  [0] 回到抓取准备姿态
+    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍
+    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取
+    [抓料待机-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+
+  [1] 低头检测（弯腰状态）
+    [YOLO] aluminum-profile conf=0.72 cx=170 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+  [多角度复查] 当前只检测到 1 个候选，触发扫描
+  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标
+    [多角度复查] 头部角度 1/7: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.76 cx=170 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.724m points=7 samples=18 hint=None
+  [已处理冷却] 跳过疑似已处理目标: pixel_dist=20.2px base_dist=4.9cm 冷却到第16轮 status=verified_success
+    [多角度复查] 头部角度 2/7: [0.0, 0.18, 0.3]
+    [YOLO] aluminum-profile conf=0.64 cx=195 cy=101 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.755m points=7 samples=13 hint=None
+  [扫描候选] 上排 普通 conf=0.64 像素(195,101) depth=0.755 base=(0.744,0.331,1.221) arm=left score=-1000000.0
+    [多角度复查] 头部角度 3/7: [0.0, -0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 4/7: [0.0, 0.28, 0.3]
+    [YOLO] aluminum-profile conf=0.55 cx=194 cy=96 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.748m points=7 samples=13 hint=None
+  [扫描候选] 上排 普通 conf=0.55 像素(194,96) depth=0.748 base=(0.740,0.329,1.233) arm=left score=-1000000.0
+    [多角度复查] 头部角度 5/7: [0.0, -0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 6/7: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.81 cx=167 cy=64 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [多角度复查] 当前角度候选 1 个，逐个做深度/TF可信筛选
+    [深度增强] 第1次成功: 0.714m points=7 samples=17 hint=None
+  [已处理冷却] 跳过疑似已处理目标: pixel_dist=1.0px base_dist=0.4cm 冷却到第16轮 status=verified_success
+    [多角度复查] 头部角度 7/7: [0.0, 0.0, 0.18]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+  [最后一根确认] 候选风险较高，暂不自动抓取: conf=0.64 edge=False support=True pool=2，请继续全局复查或人工确认
+
+  [2] 初选目标: conf=0.72 像素(170,83)
+  [下排状态] 本轮无有效下排，连续次数=1/2
+  [下排库存复查] 开始：before upper flow
+    [下排库存复查-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [下排库存复查] 头部角度 1/5: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.81 cx=170 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 2/5: [0.0, 0.18, 0.32]
+    [YOLO] aluminum-profile conf=0.57 cx=190 cy=90 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 3/5: [0.0, -0.18, 0.32]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [下排库存复查] 当前角度未检测到候选
+    [下排库存复查] 头部角度 4/5: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.82 cx=166 cy=63 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 5/5: [0.0, 0.0, 0.22]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [下排库存复查] 当前角度未检测到候选
+  [下排库存复查] 多角度未发现任何下排迹象，确认下排为空
+  [下排库存复查] 确认下排为空，允许进入上排流程
+  [任务状态] 下排已确认清空，立即进入上排清理模式：进入上排前库存复查empty
+  [语音提醒] 下排已确认清空，机器人切换到上排清理模式。请勿靠近。
+
+  [2.5] 未找到有效下排，进入上排流程，先直腰再重新检测
+    [上排-直腰] 第1/2次 目标腰部关节=['-0.128', '0.133', '0.119', '0.001', '-0.077']
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+  [上排筛选] 没有有效上排候选
+  [2.5] 直腰后没有有效上排目标，触发更大角度头部复查
+  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标
+    [多角度复查] 头部角度 1/7: [0.0, 0.0, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] 跳过 roi_lower_half（面积110 < 260，可能是挂钩）
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 2/7: [0.0, 0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 3/7: [0.0, -0.18, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 4/7: [0.0, 0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 5/7: [0.0, -0.28, 0.3]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 6/7: [0.0, 0.0, 0.42]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+    [多角度复查] 头部角度 7/7: [0.0, 0.0, 0.18]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [多角度复查] 当前角度未检测到候选
+  [多角度复查] 所有角度都没有找到可信目标
+  [2.5] 多角度复查仍无有效目标，进入全局复查重试，不重复双臂回位
+  [严格清空确认] 全局复查开始
+  [下排库存复查] 开始：strict clear confirm
+    [下排库存复查-弯腰] 第1/2次 目标腰部关节=['-0.698', '1.571', '-0.873', '0.000', '0.000']
+    [下排库存复查] 头部角度 1/5: [0.0, 0.0, 0.3]
+    [YOLO] aluminum-profile conf=0.80 cx=170 cy=83 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 2/5: [0.0, 0.18, 0.32]
+    [YOLO] aluminum-profile conf=0.66 cx=191 cy=93 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 3/5: [0.0, -0.18, 0.32]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO] aluminum-profile conf=0.54 cx=178 cy=200 source=roi_upper_half
+    [YOLO增强] 增强检测合并后 1 个候选
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 当前角度有raw下排像素提示，继续做深度/base确认
+    [深度增强] 第1次成功: 0.983m points=7 samples=21 hint=lower
+  [EmptyMode v75] GHOST_TARGET_BLOCKED：下排 source=roi_upper_half conf=0.54 depth=0.983 baseX=0.882，不进入抓取
+  [下排筛选] 没有可信下排候选
+    [深度增强] 第1次成功: 0.983m points=7 samples=21 hint=lower
+  [EmptyMode v75] GHOST_TARGET_BLOCKED：下排 source=roi_upper_half conf=0.54 depth=0.983 baseX=0.882，不进入抓取
+  [下排筛选] 没有可信下排候选
+    [深度增强] 第1次成功: 0.983m points=7 samples=21 hint=lower
+  [下排库存复查] 看到下排几何候选但未通过正式筛选: pixel=(178,200) depth=0.983 base=(1.081,0.408,0.993)，状态未知
+    [下排库存复查] 头部角度 4/5: [0.0, 0.0, 0.42]
+    [YOLO] aluminum-profile conf=0.84 cx=167 cy=63 source=full
+    [YOLO] conf阈值=0.50 共检测到 1 根铝型条
+    [下排库存复查] 头部角度 5/5: [0.0, 0.0, 0.22]
+    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测
+    [YOLO增强] 增强检测合并后 0 个候选
+    [YOLO] conf阈值=0.50 共检测到 0 根铝型条
+    [下排库存复查] 当前角度未检测到候选
+  [下排库存复查] 看到疑似下排/深度不确定，不能进入上排或确认清空
+  [严格清空确认] 下排状态未知，不能清空
+  [清空确认] 严格复查状态未知，不能确认清空 uncertain=3/2
+  [EmptyMode v74] EMPTY_RACK_UNCERTAIN：连续疑似空料但仍有幽灵候选，停止无料循环
+  [EmptyMode v74] 回安全待机：双臂回收、直腰、头部回正
+    [关节] left 回位 第1/3次 cmd_id=left_joint_return-00035
+    [关节] right 回位 第1/3次 cmd_id=right_joint_return-00036
+    [EmptyMode安全待机-直腰] 第1/2次 目标腰部关节=['-0.050', '0.117', '-0.336', '0.012', '0.117']
+
+============================================================
+  EMPTY_RACK_UNCERTAIN：全局复查未发现稳定可信可抓目标，但存在低可信ROI/深度不确定/幽灵候选，需人工确认
+  [最终状态v89] final_state=EMPTY_RACK_UNCERTAIN reason=全局复查未发现稳定可信可抓目标，但存在低可信ROI/深度不确定/幽灵候选，需人工确认 batch=1 refill_count=0
+  [库存地图v64] 槽位统计: slots=12 repeat_slots=1 by_row={'下排': 6, '上排': 7} repeat_ids=['lower:px10:y-2']
+  结果统计: success=13 suspected_success=0 verified=7 verified_neighbors=4 probable=2 verify_failed=0 verify_unknown=0 confirmed_success=11 review_success=2 fail=0 avg_cycle=51.63s done_skip=6 done_override=0 lower_done_blocked=0 uncertain_clear=3 clear_status=uncertain pending_set=0 pending_used=0 artifact_ignore=0 lower_inv_artifact=0 upper_only=False refill_pause=0 drop_debug=13 lower_regrab=0 lower_unknown=0 inventory_repeat=1 slot_locked=0 slot_pre_guard=0 slot_filter=0 slot_hard_block=0 empty_ghost=0 main_ghost_blocked=4 empty_full_zero=0 final_clear_scan= final_clear_error= refill_pause_total=0.0s final_state=EMPTY_RACK_UNCERTAIN
+  运动异常统计: joint_final_fail_total=0 body_final_fail_total=0
+  验证调试图片目录: /data/robot_test/verify_debug
+[RUN_MARKER] RUN_END final_state=EMPTY_RACK_UNCERTAIN picked=13
+[RUN_MARKER] REPORT_EXPORTED path=/data/robot_test/run_reports/run_report_20260527_083831_v89
+  [运行报告v89] 已导出: /data/robot_test/run_reports/run_report_20260527_083831_v89.json / /data/robot_test/run_reports/run_report_20260527_083831_v89.csv
+============================================================
+[RUN_MARKER] GDK_RELEASED final_state=EMPTY_RACK_UNCERTAIN
+  GDK已释放

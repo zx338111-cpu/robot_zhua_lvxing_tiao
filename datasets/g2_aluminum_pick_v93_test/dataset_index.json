@@ -1,0 +1,19 @@
+{
+  "dataset_version": "g2_aluminum_pick_v4_multicam_traj",
+  "script_version": "v93",
+  "updated_at": "2026-05-23T16:55:23",
+  "dataset_dir": "/data/robot_test/datasets/g2_aluminum_pick_v93_test",
+  "episode_count": 4,
+  "keep_count": 4,
+  "drop_count": 0,
+  "feature_names_safe": true,
+  "feature_names": [
+    "observation_image",
+    "observation_image_head",
+    "observation_image_wrist",
+    "observation_state",
+    "action"
+  ],
+  "step_count": 331,
+  "image_count": 72
+}

@@ -1,0 +1,15 @@
+{
+  "dataset_version": "g2_aluminum_pick_v1",
+  "script_version": "v90",
+  "updated_at": "2026-05-23T15:43:51",
+  "dataset_dir": "/data/robot_test/datasets/g2_aluminum_pick",
+  "episode_count": 4,
+  "keep_count": 4,
+  "drop_count": 0,
+  "feature_names_safe": true,
+  "feature_names": [
+    "observation_image",
+    "observation_state",
+    "action"
+  ]
+}

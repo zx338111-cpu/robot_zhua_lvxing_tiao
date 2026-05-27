@@ -1,0 +1,2 @@
+version,time,final_state,final_clear_scan_result,success,verified,verified_neighbors,probable,fail,avg_cycle_s,clear_reason
+v88,2026-05-23T13:10:59,EMPTY_RACK_UNCERTAIN,uncertain,25,13,7,5,0,53.812,连续空料复查仍有不确定候选，停止无料循环，等待人工复核；final_clear_result=uncertain max=25

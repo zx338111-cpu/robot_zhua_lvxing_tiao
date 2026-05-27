@@ -1,0 +1,418 @@
+{
+  "script_version": "v74",
+  "batch_id": 1,
+  "reason": "ui_refill_done",
+  "archived_at": "2026-05-22T10:23:01",
+  "inventory": {
+    "total_slots": 8,
+    "repeat_slots": 1,
+    "by_row": {
+      "下排": 5,
+      "上排": 4
+    },
+    "repeat_slot_ids": [
+      "lower:px8:y1"
+    ]
+  },
+  "inventory_slots": {
+    "lower:px11:y-4": {
+      "row": "下排",
+      "slot_id": "lower:px11:y-4",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 1,
+      "last_pixel": [
+        414,
+        228
+      ],
+      "last_base": [
+        0.775,
+        -0.284,
+        0.822
+      ],
+      "history": [
+        {
+          "pick": 1,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            414,
+            228
+          ],
+          "base": [
+            0.775,
+            -0.284,
+            0.822
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px7:y3": {
+      "row": "下排",
+      "slot_id": "lower:px7:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 2,
+      "last_pixel": [
+        248,
+        230
+      ],
+      "last_base": [
+        0.764,
+        0.234,
+        0.818
+      ],
+      "history": [
+        {
+          "pick": 2,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            248,
+            230
+          ],
+          "base": [
+            0.764,
+            0.234,
+            0.818
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px8:y1": {
+      "row": "下排",
+      "slot_id": "lower:px8:y1",
+      "attempts": 2,
+      "success_like": 2,
+      "last_status": "probable_success",
+      "last_pick": 5,
+      "last_pixel": [
+        295,
+        230
+      ],
+      "last_base": [
+        0.77,
+        0.098,
+        0.816
+      ],
+      "history": [
+        {
+          "pick": 3,
+          "batch_id": 1,
+          "status": "probable_success",
+          "pixel": [
+            293,
+            231
+          ],
+          "base": [
+            0.778,
+            0.105,
+            0.809
+          ]
+        },
+        {
+          "pick": 5,
+          "batch_id": 1,
+          "status": "probable_success",
+          "pixel": [
+            295,
+            230
+          ],
+          "base": [
+            0.77,
+            0.098,
+            0.816
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px10:y-2": {
+      "row": "下排",
+      "slot_id": "lower:px10:y-2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 4,
+      "last_pixel": [
+        367,
+        231
+      ],
+      "last_base": [
+        0.781,
+        -0.138,
+        0.823
+      ],
+      "history": [
+        {
+          "pick": 4,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            367,
+            231
+          ],
+          "base": [
+            0.781,
+            -0.138,
+            0.823
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px6:y3": {
+      "row": "上排",
+      "slot_id": "upper:px6:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 6,
+      "last_pixel": [
+        209,
+        155
+      ],
+      "last_base": [
+        0.681,
+        0.236,
+        1.228
+      ],
+      "history": [
+        {
+          "pick": 6,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            209,
+            155
+          ],
+          "base": [
+            0.681,
+            0.236,
+            1.228
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px7:y2": {
+      "row": "上排",
+      "slot_id": "upper:px7:y2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 7,
+      "last_pixel": [
+        248,
+        125
+      ],
+      "last_base": [
+        0.662,
+        0.137,
+        1.243
+      ],
+      "history": [
+        {
+          "pick": 7,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            248,
+            125
+          ],
+          "base": [
+            0.662,
+            0.137,
+            1.243
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px10:y-3": {
+      "row": "上排",
+      "slot_id": "upper:px10:y-3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 8,
+      "last_pixel": [
+        391,
+        120
+      ],
+      "last_base": [
+        0.664,
+        -0.202,
+        1.252
+      ],
+      "history": [
+        {
+          "pick": 8,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            391,
+            120
+          ],
+          "base": [
+            0.664,
+            -0.202,
+            1.252
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px9:y-1": {
+      "row": "上排",
+      "slot_id": "upper:px9:y-1",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 9,
+      "last_pixel": [
+        351,
+        124
+      ],
+      "last_base": [
+        0.66,
+        -0.096,
+        1.234
+      ],
+      "history": [
+        {
+          "pick": 9,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            351,
+            124
+          ],
+          "base": [
+            0.66,
+            -0.096,
+            1.234
+          ]
+        }
+      ],
+      "batch_id": 1
+    }
+  },
+  "done_targets": [
+    {
+      "det": {
+        "cx": 209,
+        "cy": 155,
+        "w": 48,
+        "h": 110,
+        "conf": 0.9460132718086243,
+        "bbox": [
+          185,
+          100,
+          233,
+          210
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6811873723000417,
+        0.2364331454301724,
+        1.2277884393083949
+      ],
+      "created_round": 7,
+      "until_round": 9,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 248,
+        "cy": 125,
+        "w": 40,
+        "h": 115,
+        "conf": 0.9361836314201355,
+        "bbox": [
+          228,
+          67,
+          268,
+          182
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6618066342558924,
+        0.13715772201140508,
+        1.2425628957802641
+      ],
+      "created_round": 8,
+      "until_round": 10,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 391,
+        "cy": 120,
+        "w": 39,
+        "h": 114,
+        "conf": 0.8374283909797668,
+        "bbox": [
+          372,
+          63,
+          411,
+          177
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6638426901533643,
+        -0.2019537120995757,
+        1.2522357346082158
+      ],
+      "created_round": 9,
+      "until_round": 11,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 351,
+        "cy": 124,
+        "w": 41,
+        "h": 120,
+        "conf": 0.9467230439186096,
+        "bbox": [
+          330,
+          63,
+          372,
+          184
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6595869420685481,
+        -0.09645547699319704,
+        1.2336985997402137
+      ],
+      "created_round": 10,
+      "until_round": 12,
+      "status": "verified_success"
+    }
+  ],
+  "blocked_targets": {},
+  "success_count": 9,
+  "suspected_success_count": 0,
+  "fail_count": 0,
+  "cycle_times": [
+    63.02229309082031,
+    48.35079503059387,
+    48.69709277153015,
+    49.230207443237305,
+    48.55090951919556,
+    59.79126596450806,
+    41.983378887176514,
+    42.43487191200256,
+    61.15919089317322
+  ]
+}

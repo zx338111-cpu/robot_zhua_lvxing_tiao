@@ -1,0 +1,123 @@
+[日志] 文本日志: /data/robot_test/gripper_calib_logs/gripper_calib_20260520_172814.log
+======================================================================
+G2 / Genie 夹爪开度标定
+======================================================================
+arms=['left', 'right'] trials=3 read_samples=5
+CSV:  /data/robot_test/gripper_calib_logs/gripper_calib_20260520_172814.csv
+JSON: /data/robot_test/gripper_calib_logs/gripper_calib_20260520_172814.json
+
+安全提醒：
+  - 本脚本只控制夹爪，不移动手臂。
+  - 放铝型条时，手指不要放在夹爪闭合路径上。
+  - 每次闭合前都会等待你按回车确认。
+
+[GDK] 初始化中...
+[GDK] 初始化完成
+
+######################################################################
+开始标定 left 夹爪
+######################################################################
+
+[left] empty trial 1: 先张开夹爪
+[left] 空夹测试：请确认夹爪中没有物体。
+确认安全后按回车闭合夹爪...[left] 闭合夹爪 -> 0.00
+[left] empty trial 1 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.42353 effort_range=[22.35294, 22.47059] err=[0, 0, 0, 0, 0]
+[left] 张开夹爪，准备下一次
+
+[left] empty trial 2: 先张开夹爪
+[left] 空夹测试：请确认夹爪中没有物体。
+确认安全后按回车闭合夹爪...[left] 闭合夹爪 -> 0.00
+[left] empty trial 2 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.47059 effort_range=[22.35294, 22.70588] err=[0, 0, 0, 0, 0]
+[left] 张开夹爪，准备下一次
+
+[left] empty trial 3: 先张开夹爪
+[left] 空夹测试：请确认夹爪中没有物体。
+确认安全后按回车闭合夹爪...[left] 闭合夹爪 -> 0.00
+[left] empty trial 3 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.47059 effort_range=[22.35294, 22.58824] err=[0, 0, 0, 0, 0]
+[left] 张开夹爪，准备下一次
+
+----------------------------------------------------------------------
+[left] 接下来做夹料测试。请准备一根铝型条。
+----------------------------------------------------------------------
+
+[left] object trial 1: 先张开夹爪
+[left] 夹料测试：请把一根铝型条放到夹爪中，保持手远离运动部件。
+确认安全后按回车闭合夹爪...[left] 闭合夹爪 -> 0.00
+[left] object trial 1 结果: pos_mean=-0.01268 pos_range=[-0.01268, -0.01268] effort_mean=22.37647 effort_range=[22.23529, 22.47059] err=[0, 0, 0, 0, 0]
+[left] 张开夹爪，准备下一次
+
+[left] object trial 2: 先张开夹爪
+[left] 夹料测试：请把一根铝型条放到夹爪中，保持手远离运动部件。
+确认安全后按回车闭合夹爪...[left] 闭合夹爪 -> 0.00
+[left] object trial 2 结果: pos_mean=-0.01268 pos_range=[-0.01268, -0.01268] effort_mean=22.47059 effort_range=[22.47059, 22.47059] err=[0, 0, 0, 0, 0]
+[left] 张开夹爪，准备下一次
+
+[left] object trial 3: 先张开夹爪
+[left] 夹料测试：请把一根铝型条放到夹爪中，保持手远离运动部件。
+确认安全后按回车闭合夹爪...[left] 闭合夹爪 -> 0.00
+[left] object trial 3 结果: pos_mean=-0.01153 pos_range=[-0.01153, -0.01153] effort_mean=22.40000 effort_range=[22.35294, 22.47059] err=[0, 0, 0, 0, 0]
+[left] 张开夹爪，准备下一次
+
+######################################################################
+开始标定 right 夹爪
+######################################################################
+
+[right] empty trial 1: 先张开夹爪
+[right] 空夹测试：请确认夹爪中没有物体。
+确认安全后按回车闭合夹爪...[right] 闭合夹爪 -> 0.00
+[right] empty trial 1 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.44706 effort_range=[22.35294, 22.47059] err=[0, 0, 0, 0, 0]
+[right] 张开夹爪，准备下一次
+
+[right] empty trial 2: 先张开夹爪
+[right] 空夹测试：请确认夹爪中没有物体。
+确认安全后按回车闭合夹爪...[right] 闭合夹爪 -> 0.00
+[right] empty trial 2 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.40000 effort_range=[22.35294, 22.47059] err=[0, 0, 0, 0, 0]
+[right] 张开夹爪，准备下一次
+
+[right] empty trial 3: 先张开夹爪
+[right] 空夹测试：请确认夹爪中没有物体。
+确认安全后按回车闭合夹爪...[right] 闭合夹爪 -> 0.00
+[right] empty trial 3 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.44706 effort_range=[22.35294, 22.47059] err=[0, 0, 0, 0, 0]
+[right] 张开夹爪，准备下一次
+
+----------------------------------------------------------------------
+[right] 接下来做夹料测试。请准备一根铝型条。
+----------------------------------------------------------------------
+
+[right] object trial 1: 先张开夹爪
+[right] 夹料测试：请把一根铝型条放到夹爪中，保持手远离运动部件。
+确认安全后按回车闭合夹爪...[right] 闭合夹爪 -> 0.00
+[right] object trial 1 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.44706 effort_range=[22.35294, 22.47059] err=[0, 0, 0, 0, 0]
+[right] 张开夹爪，准备下一次
+
+[right] object trial 2: 先张开夹爪
+[right] 夹料测试：请把一根铝型条放到夹爪中，保持手远离运动部件。
+确认安全后按回车闭合夹爪...[right] 闭合夹爪 -> 0.00
+[right] object trial 2 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.44706 effort_range=[22.35294, 22.47059] err=[0, 0, 0, 0, 0]
+[right] 张开夹爪，准备下一次
+
+[right] object trial 3: 先张开夹爪
+[right] 夹料测试：请把一根铝型条放到夹爪中，保持手远离运动部件。
+确认安全后按回车闭合夹爪...[right] 闭合夹爪 -> 0.00
+[right] object trial 3 结果: pos_mean=0.00000 pos_range=[-0.00000, -0.00000] effort_mean=22.47059 effort_range=[22.35294, 22.58824] err=[0, 0, 0, 0, 0]
+[right] 张开夹爪，准备下一次
+
+======================================================================
+标定结果汇总
+======================================================================
+left  empty  | pos_mean=0.00000 pos_range=[0.00000, 0.00000] effort_mean=22.45490 n=3
+left  object | pos_mean=-0.01230 pos_range=[-0.01268, -0.01153] effort_mean=22.41569 n=3
+right empty  | pos_mean=0.00000 pos_range=[0.00000, 0.00000] effort_mean=22.43137 n=3
+right object | pos_mean=0.00000 pos_range=[0.00000, 0.00000] effort_mean=22.45490 n=3
+
+建议你重点看：
+  1. empty 空夹 position_mean
+  2. object 夹料 position_mean
+  3. 两者差值是否稳定
+如果 object 的 position 明显比 empty 更偏离闭合极限，就可以作为 v48 的夹持判断阈值。
+
+保存完成：
+  TXT : /data/robot_test/gripper_calib_logs/gripper_calib_20260520_172814.log
+  CSV : /data/robot_test/gripper_calib_logs/gripper_calib_20260520_172814.csv
+  JSON: /data/robot_test/gripper_calib_logs/gripper_calib_20260520_172814.json
+[GDK] 已释放

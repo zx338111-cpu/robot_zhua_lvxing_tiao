@@ -1,0 +1,28 @@
+{
+  "dataset_version": "g2_aluminum_pick_v2_traj",
+  "script_version": "v91",
+  "episode_id": "episode_000002_20260523_160828_687718",
+  "created_at": "2026-05-23T16:08:28",
+  "row": "下排",
+  "arm": "right",
+  "mode": "center",
+  "target": {
+    "conf": 0.9588336944580078,
+    "cx": 379,
+    "cy": 230,
+    "depth": 0.8935000002384186,
+    "base": [
+      0.7769029985820167,
+      -0.14762504469552476,
+      0.8127674078905136
+    ],
+    "row": "下排",
+    "arm": "right"
+  },
+  "feature_names": {
+    "observation_image": "head rgb image path",
+    "observation_state": "robot state dict",
+    "action": "dx dy dz gripper_cmd"
+  },
+  "note": "No slash is used in feature names, for LeRobot/OpenPI compatibility."
+}

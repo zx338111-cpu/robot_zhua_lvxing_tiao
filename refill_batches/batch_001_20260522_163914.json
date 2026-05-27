@@ -1,0 +1,541 @@
+{
+  "script_version": "v83W",
+  "batch_id": 1,
+  "reason": "ui_refill_done:20260522_163729_365802",
+  "archived_at": "2026-05-22T16:39:14",
+  "inventory": {
+    "total_slots": 12,
+    "repeat_slots": 0,
+    "by_row": {
+      "下排": 6,
+      "上排": 6
+    },
+    "repeat_slot_ids": []
+  },
+  "inventory_slots": {
+    "lower:px7:y2": {
+      "row": "下排",
+      "slot_id": "lower:px7:y2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 1,
+      "last_pixel": [
+        280,
+        230
+      ],
+      "last_base": [
+        0.77,
+        0.142,
+        0.816
+      ],
+      "history": [
+        {
+          "pick": 1,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            280,
+            230
+          ],
+          "base": [
+            0.77,
+            0.142,
+            0.816
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px7:y3": {
+      "row": "下排",
+      "slot_id": "lower:px7:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 2,
+      "last_pixel": [
+        255,
+        232
+      ],
+      "last_base": [
+        0.779,
+        0.217,
+        0.805
+      ],
+      "history": [
+        {
+          "pick": 2,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            255,
+            232
+          ],
+          "base": [
+            0.779,
+            0.217,
+            0.805
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px6:y3": {
+      "row": "下排",
+      "slot_id": "lower:px6:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "probable_success",
+      "last_pick": 3,
+      "last_pixel": [
+        235,
+        233
+      ],
+      "last_base": [
+        0.776,
+        0.273,
+        0.804
+      ],
+      "history": [
+        {
+          "pick": 3,
+          "batch_id": 1,
+          "status": "probable_success",
+          "pixel": [
+            235,
+            233
+          ],
+          "base": [
+            0.776,
+            0.273,
+            0.804
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px11:y-3": {
+      "row": "下排",
+      "slot_id": "lower:px11:y-3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 4,
+      "last_pixel": [
+        402,
+        229
+      ],
+      "last_base": [
+        0.766,
+        -0.237,
+        0.836
+      ],
+      "history": [
+        {
+          "pick": 4,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            402,
+            229
+          ],
+          "base": [
+            0.766,
+            -0.237,
+            0.836
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px9:y-1": {
+      "row": "下排",
+      "slot_id": "lower:px9:y-1",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "probable_success",
+      "last_pick": 5,
+      "last_pixel": [
+        352,
+        230
+      ],
+      "last_base": [
+        0.771,
+        -0.092,
+        0.83
+      ],
+      "history": [
+        {
+          "pick": 5,
+          "batch_id": 1,
+          "status": "probable_success",
+          "pixel": [
+            352,
+            230
+          ],
+          "base": [
+            0.771,
+            -0.092,
+            0.83
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "lower:px10:y-2": {
+      "row": "下排",
+      "slot_id": "lower:px10:y-2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success_with_neighbors",
+      "last_pick": 6,
+      "last_pixel": [
+        376,
+        229
+      ],
+      "last_base": [
+        0.768,
+        -0.161,
+        0.835
+      ],
+      "history": [
+        {
+          "pick": 6,
+          "batch_id": 1,
+          "status": "verified_success_with_neighbors",
+          "pixel": [
+            376,
+            229
+          ],
+          "base": [
+            0.768,
+            -0.161,
+            0.835
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px6:y3": {
+      "row": "上排",
+      "slot_id": "upper:px6:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 7,
+      "last_pixel": [
+        218,
+        154
+      ],
+      "last_base": [
+        0.672,
+        0.213,
+        1.232
+      ],
+      "history": [
+        {
+          "pick": 7,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            218,
+            154
+          ],
+          "base": [
+            0.672,
+            0.213,
+            1.232
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px5:y3": {
+      "row": "上排",
+      "slot_id": "upper:px5:y3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 8,
+      "last_pixel": [
+        186,
+        128
+      ],
+      "last_base": [
+        0.663,
+        0.279,
+        1.236
+      ],
+      "history": [
+        {
+          "pick": 8,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            186,
+            128
+          ],
+          "base": [
+            0.663,
+            0.279,
+            1.236
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px10:y-3": {
+      "row": "上排",
+      "slot_id": "upper:px10:y-3",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 9,
+      "last_pixel": [
+        397,
+        120
+      ],
+      "last_base": [
+        0.666,
+        -0.217,
+        1.252
+      ],
+      "history": [
+        {
+          "pick": 9,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            397,
+            120
+          ],
+          "base": [
+            0.666,
+            -0.217,
+            1.252
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px7:y2": {
+      "row": "上排",
+      "slot_id": "upper:px7:y2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 10,
+      "last_pixel": [
+        250,
+        125
+      ],
+      "last_base": [
+        0.659,
+        0.132,
+        1.243
+      ],
+      "history": [
+        {
+          "pick": 10,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            250,
+            125
+          ],
+          "base": [
+            0.659,
+            0.132,
+            1.243
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px10:y-2": {
+      "row": "上排",
+      "slot_id": "upper:px10:y-2",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 11,
+      "last_pixel": [
+        367,
+        120
+      ],
+      "last_base": [
+        0.663,
+        -0.143,
+        1.253
+      ],
+      "history": [
+        {
+          "pick": 11,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            367,
+            120
+          ],
+          "base": [
+            0.663,
+            -0.143,
+            1.253
+          ]
+        }
+      ],
+      "batch_id": 1
+    },
+    "upper:px9:y-1": {
+      "row": "上排",
+      "slot_id": "upper:px9:y-1",
+      "attempts": 1,
+      "success_like": 1,
+      "last_status": "verified_success",
+      "last_pick": 12,
+      "last_pixel": [
+        335,
+        77
+      ],
+      "last_base": [
+        0.655,
+        -0.064,
+        1.261
+      ],
+      "history": [
+        {
+          "pick": 12,
+          "batch_id": 1,
+          "status": "verified_success",
+          "pixel": [
+            335,
+            77
+          ],
+          "base": [
+            0.655,
+            -0.064,
+            1.261
+          ]
+        }
+      ],
+      "batch_id": 1
+    }
+  },
+  "done_targets": [
+    {
+      "det": {
+        "cx": 397,
+        "cy": 120,
+        "w": 28,
+        "h": 109,
+        "conf": 0.9240831732749939,
+        "bbox": [
+          382,
+          66,
+          411,
+          175
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6657220686183197,
+        -0.2173088638668804,
+        1.251832198291734
+      ],
+      "created_round": 10,
+      "until_round": 12,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 250,
+        "cy": 125,
+        "w": 32,
+        "h": 117,
+        "conf": 0.9151351451873779,
+        "bbox": [
+          233,
+          66,
+          266,
+          183
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6591509087997968,
+        0.13217136601985424,
+        1.2430568893898752
+      ],
+      "created_round": 11,
+      "until_round": 13,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 367,
+        "cy": 120,
+        "w": 26,
+        "h": 113,
+        "conf": 0.9057711958885193,
+        "bbox": [
+          354,
+          64,
+          380,
+          177
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.6632356833317641,
+        -0.14332363712140822,
+        1.2525927095889324
+      ],
+      "created_round": 12,
+      "until_round": 14,
+      "status": "verified_success"
+    },
+    {
+      "det": {
+        "cx": 335,
+        "cy": 77,
+        "w": 35,
+        "h": 124,
+        "conf": 0.9302284121513367,
+        "bbox": [
+          317,
+          15,
+          352,
+          139
+        ],
+        "source": "full"
+      },
+      "bp": [
+        0.654664532704706,
+        -0.06397808532532279,
+        1.2606739655678487
+      ],
+      "created_round": 13,
+      "until_round": 15,
+      "status": "verified_success"
+    }
+  ],
+  "blocked_targets": {},
+  "success_count": 12,
+  "suspected_success_count": 0,
+  "fail_count": 0,
+  "cycle_times": [
+    66.93080615997314,
+    48.433759927749634,
+    48.60123538970947,
+    49.24691581726074,
+    49.35078835487366,
+    49.43368220329285,
+    59.81638479232788,
+    41.65384006500244,
+    42.56812596321106,
+    42.36304306983948,
+    42.88906383514404,
+    60.31213331222534
+  ]
+}

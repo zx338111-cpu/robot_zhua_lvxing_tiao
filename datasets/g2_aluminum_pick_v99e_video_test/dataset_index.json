@@ -1,0 +1,19 @@
+{
+  "dataset_version": "g2_aluminum_pick_v6_video_wrist",
+  "script_version": "v99e",
+  "updated_at": "2026-05-24T18:14:34",
+  "dataset_dir": "/data/robot_test/datasets/g2_aluminum_pick_v99e_video_test",
+  "episode_count": 4,
+  "keep_count": 4,
+  "drop_count": 0,
+  "feature_names_safe": true,
+  "feature_names": [
+    "observation_image",
+    "observation_image_head",
+    "observation_image_wrist",
+    "observation_state",
+    "action"
+  ],
+  "step_count": 338,
+  "image_count": 32
+}

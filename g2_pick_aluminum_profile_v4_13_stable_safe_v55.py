@@ -1,0 +1,5857 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+g2_pick_aluminum_profile_v4_13_stable_safe.py  —  G2机器人铝型条拣选（v4.13稳定动作 + v4.14上排逻辑 + 伺服失败保护）
+
+基于 v3 修改：
+  1. 保留 v3 的 YOLO识别、深度多次采样、上下排判断、左右手自动分配、提前视觉纠偏。
+  2. 抓完铝型条后：
+       - 严格直线上抬
+       - 向后缩回
+       - 第1点：直起腰，只控制腰部5关节到 UPRIGHT_BODY_POS
+       - 第2点：只转腰，只控制腰部5关节到 TURN_WAIST_BODY_POS，手臂不动
+       - 第3点：当前抓取手移动到对应 DROP_POSE_L/R 放料点
+       - 松开夹爪
+       - 手臂从箱子中上抬退出
+       - 腰部转回第1点直腰姿态
+       - 左右手回到抓取准备位
+       - 进入下一轮识别抓取
+  3. 重要：turn_waist_pose 采集文件里虽然有左右手 TF，但 V4 完全忽略，第二步只动腰。
+
+用法：
+  python3 g2_pick_aluminum_profile_v4_15.py              # 全自动
+  python3 g2_pick_aluminum_profile_v4_15.py --max 4      # 最多抓4根
+  python3 g2_pick_aluminum_profile_v4_15.py --confirm    # 单步确认
+  python3 g2_pick_aluminum_profile_v4_15.py --arm left   # 强制左手
+  python3 g2_pick_aluminum_profile_v4_15.py --arm right  # 强制右手
+"""
+
+import argparse
+import math
+import os
+import sys
+import atexit
+import json
+import shutil
+import threading
+import http.server
+import socketserver
+from datetime import datetime
+import time
+import cv2
+import numpy as np
+import agibot_gdk
+
+
+
+# ════════════════════════════════════════
+#  v40 自动日志工具
+# ════════════════════════════════════════
+
+class _TeeStream:
+    def __init__(self, *streams):
+        self.streams = [s for s in streams if s is not None]
+
+    def write(self, data):
+        for s in self.streams:
+            try:
+                s.write(data)
+                s.flush()
+            except Exception:
+                pass
+
+    def flush(self):
+        for s in self.streams:
+            try:
+                s.flush()
+            except Exception:
+                pass
+
+
+def setup_run_logging(log_dir=None, enabled=True):
+    """
+    把 stdout/stderr 同时写到终端和日志文件。
+    日志路径默认 /data/robot_test/run_logs/v40_YYYYmmdd_HHMMSS.log
+    """
+    if not enabled:
+        print("[日志] 自动保存已关闭")
+        return None
+
+    if log_dir is None:
+        log_dir = "/data/robot_test/run_logs"
+
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        log_path = os.path.join(log_dir, f"{SCRIPT_VERSION}_{ts}.log")
+        f = open(log_path, "w", encoding="utf-8", buffering=1)
+
+        sys.stdout = _TeeStream(sys.__stdout__, f)
+        sys.stderr = _TeeStream(sys.__stderr__, f)
+
+        def _close_log():
+            try:
+                f.flush()
+                f.close()
+            except Exception:
+                pass
+
+        atexit.register(_close_log)
+        print(f"[日志] 本次完整日志保存到: {log_path}")
+        return log_path
+    except Exception as e:
+        print(f"[日志] 自动保存日志失败，继续只输出到终端: {e}")
+        return None
+
+
+# ════════════════════════════════════════
+#  相机 / 视觉配置
+# ════════════════════════════════════════
+
+COLOR_CAM   = agibot_gdk.CameraType.kHeadColor
+DEPTH_CAM   = agibot_gdk.CameraType.kHeadDepth
+CAM_TIMEOUT = 1000.0
+
+CALIBRATION_OFFSET_L = [-0.1994,  0.0230, -0.2076]
+CALIBRATION_OFFSET_R = [-0.2017, -0.0012, -0.1916]
+
+YOLO_MODEL_PATH = "./weights/aluminum_best.pt"
+YOLO_CONFIDENCE = 0.50
+YOLO_CLASS_NAME = "aluminum-profile"
+
+# V4.14：今日临时提高识别率的增强检测配置
+# 正常 YOLO 没框时，对料架区域做裁剪、放大、对比度增强、锐化后再跑 YOLO。
+YOLO_ENHANCED_DETECT = True
+YOLO_ENHANCED_CONF_TRIGGER = 0.35
+YOLO_ENHANCED_MIN_AREA = 260
+YOLO_ENHANCED_SCALE = 2.0
+
+YOLO_ENHANCED_ROIS = [
+    (0.04, 0.02, 0.96, 0.96, 1.5, "rack_all"),
+    (0.10, 0.00, 0.90, 0.62, 2.0, "upper_half"),
+    (0.10, 0.34, 0.90, 0.98, 2.0, "lower_half"),
+    (0.00, 0.08, 0.58, 0.98, 2.0, "left_side"),
+    (0.42, 0.08, 1.00, 0.98, 2.0, "right_side"),
+]
+
+
+# V4.14：最后两根经常因为角度/遮挡/画面边缘导致置信度变低。
+# 正常检测先用 0.50；如果没找到，再进入低置信度宽范围复查。
+YOLO_RETRY_CONFIDENCE = 0.30
+YOLO_LAST_CHANCE_CONFIDENCE = 0.22
+
+# 最小框面积降低一点，避免最后剩余铝型条在画面边缘时被当成挂钩跳过。
+YOLO_MIN_AREA = 500
+
+# 宽范围复查角度：覆盖更低头、更高抬、左右偏头。
+# 第3个关节是你现场主要用来低头看的轴。
+SCAN_HEADS_NORMAL = [
+    [0.0, 0.0, 0.22],
+    [0.0, 0.0, 0.34],
+    [0.10, 0.0, 0.30],
+    [-0.10, 0.0, 0.30],
+]
+
+SCAN_HEADS_WIDE = [
+    [0.0, 0.0, 0.16],
+    [0.0, 0.0, 0.22],
+    [0.0, 0.0, 0.30],
+    [0.0, 0.0, 0.38],
+    [0.16, 0.0, 0.24],
+    [-0.16, 0.0, 0.24],
+    [0.16, 0.0, 0.34],
+    [-0.16, 0.0, 0.34],
+]
+
+# V4.14：末尾/上排剩余铝型条在画面边缘时，框面积会变小。
+# 原来 800 有时会把真实目标当成挂钩跳过，降到 650 提高召回。
+YOLO_MIN_AREA = 500
+
+# V4.14：复查角度下的远侧/上排目标，base_link X 可能略超过 0.90。
+# 适当放宽到 1.00，但仍保留前方安全边界。
+SAFE_X_MIN = 0.30
+SAFE_X_MAX = 1.00
+SAFE_Z_MIN = 0.50
+SAFE_Z_MAX = 1.35
+
+HEAD_DOWN    = [0.0, 0.0, 0.30]
+HEAD_FORWARD = [0.0, 0.0, 0.0]
+
+# v20：头部多角度复查。
+# 当单一视角检测数量太少、找不到有效目标、或剩余目标靠边漏检时，触发小范围扫描。
+# 注意：每个角度检测后立即在该角度下取深度/TF，不要转回头再算坐标。
+ENABLE_HEAD_MULTI_SCAN = True
+SCAN_TRIGGER_DET_COUNT = 1
+SCAN_HEAD_POSES = [
+    HEAD_DOWN,
+    [0.0, 0.18, 0.30],   # 左/右扩大视角
+    [0.0, -0.18, 0.30],
+    [0.0, 0.28, 0.30],   # 边缘料兜底：更大偏转
+    [0.0, -0.28, 0.30],
+    [0.0, 0.00, 0.42],   # 稍微低头
+    [0.0, 0.00, 0.18],   # 稍微抬头
+]
+SCAN_HEAD_WAIT = 0.45
+SCAN_MAX_EXTRA_TARGETS = 12
+HEAD_VEL     = [0.2, 0.2, 0.2]
+
+
+# ════════════════════════════════════════
+#  关节 / 姿态配置
+# ════════════════════════════════════════
+
+BODY_JOINTS = [
+    "idx01_body_joint1",
+    "idx02_body_joint2",
+    "idx03_body_joint3",
+    "idx04_body_joint4",
+    "idx05_body_joint5",
+]
+
+JOINTS_L = [
+    "idx21_arm_l_joint1", "idx22_arm_l_joint2", "idx23_arm_l_joint3",
+    "idx24_arm_l_joint4", "idx25_arm_l_joint5", "idx26_arm_l_joint6",
+    "idx27_arm_l_joint7",
+]
+
+JOINTS_R = [
+    "idx61_arm_r_joint1", "idx62_arm_r_joint2", "idx63_arm_r_joint3",
+    "idx64_arm_r_joint4", "idx65_arm_r_joint5", "idx66_arm_r_joint6",
+    "idx67_arm_r_joint7",
+]
+
+ZERO_L    = [1.9744, -0.4123, -1.4687, -2.0585,  0.5102, -0.34,   0.0441]
+RETRACT_L = [2.2209, -1.2663, -2.0469, -2.0733,  1.1262, -0.2567, 0.0962]
+ZERO_R    = [-2.35,  -1.4046,  2.1118, -2.0224, -1.2704, -0.2903, -0.259]
+RETRACT_R = [-2.35,  -1.4046,  2.1118, -2.0224, -1.2704, -0.2903, -0.259]
+
+# ── 下排抓取姿态（Z约0.77-0.80）──
+LOWER_CFG = {
+    "grasp_quat_l": [-0.5016, 0.5741, -0.4878, 0.4253],
+    "grasp_quat_r": [ 0.4520, 0.5689,  0.5103, 0.4601],
+}
+
+# ── 上排抓取姿态（Z约1.20）──
+
+# ── 上排抓取前的腰部直起位置 ──
+UPPER_PICK_BODY_POS = [
+    -0.1283285708560874,
+    0.13313508064591817,
+    0.11942329673322222,
+    0.001054445020905179,
+    -0.07697448652607806,
+]
+UPPER_CFG = {
+    "grasp_quat_l": [-0.4964, 0.5025, -0.4809, 0.5193],
+    "grasp_quat_r": [0.5065, 0.4800, 0.5343, 0.4771],
+}
+
+# ── 通用抓取参数 ──
+GRASP_CFG = {
+    "z_offset":      -0.02,
+    "approach_back": -0.06,
+    "x_offset":      -0.02,
+    "y_offset_r":    -0.015,
+    "grip_force":     1.0,
+    "grip_wait":      0.8,
+    "lift_height":    0.07,
+    "retract_back":   0.20,
+}
+
+# ── V4 采集好的关键姿态 ──
+# 第1点：放箱前直起腰，只控制腰部5关节。
+# 注意：这不是“下一轮抓料待机点”，不要用新采集的抓料待机点覆盖这里。
+UPRIGHT_BODY_POS = [
+    -0.050012063394311856,
+    0.11703082941754794,
+    -0.3358093763830228,
+    0.011503036591692863,
+    0.11694753868221078,
+]
+
+# 新采集的“下一轮抓料待机点”。
+# 放完箱子并从转腰姿态回正后，机器人最终回到这里，准备下一轮识别/抓取。
+PICK_STANDBY_BODY_POS = [
+    -0.6980164580596764,
+    1.5707270786927334,
+    -0.8725218920237588,
+    0.0,
+    0.0,
+]
+
+PICK_STANDBY_L_POS = [
+    0.5402568045687729,
+    0.2434976739539445,
+    0.7789754328806178,
+]
+PICK_STANDBY_L_QUAT = [
+    0.7071747174747064,
+    -1.454415065481435e-06,
+    0.707038838358535,
+    -3.881758396267057e-06,
+]
+
+PICK_STANDBY_R_POS = [
+    0.5402581339277402,
+    -0.24349999926095348,
+    0.7789772741892417,
+]
+PICK_STANDBY_R_QUAT = [
+    0.7071734330668669,
+    -1.4124855219437266e-08,
+    0.7070401230230297,
+    -1.4122233359805672e-08,
+]
+
+# 第2点：转腰，只控制腰部5关节，手臂不动
+TURN_WAIST_BODY_POS = [
+    -0.050012063394311856,
+    0.2629276768555191,
+    -0.016791828240074053,
+    -0.4163140659810175,
+    1.2283325907162694,
+]
+
+# 第3点：放料位置，只控制当前抓取手
+DROP_POSE_L_POS = [
+    0.1854622111181768,
+    0.7607023690179684,
+    1.1882798471190241,
+]
+DROP_POSE_L_QUAT = [
+    -0.6952890954243283,
+    0.08558811411051279,
+    -0.17451573580166987,
+    0.6919479795942959,
+]
+
+DROP_POSE_R_POS = [
+    0.4467491942050697,
+    0.7409840682570045,
+    1.219440376212908,
+]
+DROP_POSE_R_QUAT = [
+    -0.07714072739934222,
+    0.6907706090705689,
+    0.7189447560517699,
+    0.0019265425603209314,
+]
+
+# V4.14：左手放料时，末端夹爪额外横向旋转 90 度。
+# 只影响“左手去箱子放料”的末端姿态，不影响抓取、不影响右手。
+#
+# 上一版 local_x 会让夹爪竖起来，不符合需求。
+# 这里默认使用 local_z：更像夹爪在水平面里横向转 90 度。
+# 如果现场方向反了，把 LEFT_DROP_ROTATE_DEG 改成 -90.0。
+# 如果轴仍不对，可改 LEFT_DROP_ROTATE_AXIS 为 "y" 或 "x" 现场试。
+LEFT_DROP_ROTATE_90 = True
+LEFT_DROP_ROTATE_DEG = 90.0
+LEFT_DROP_ROTATE_AXIS = "z"   # "z"=横向旋转优先；可选 "x" / "y" / "z"
+
+# v11：右手放料也像左手一样横过来放。
+# 如果现场发现右手横向方向反了，把 RIGHT_DROP_ROTATE_DEG 改成 -90.0。
+RIGHT_DROP_ROTATE_90 = True
+RIGHT_DROP_ROTATE_DEG = 90.0
+RIGHT_DROP_ROTATE_AXIS = "z"
+
+
+# ════════════════════════════════════════
+#  运行配置
+# ════════════════════════════════════════
+
+Y_THRESHOLD = 0.05
+
+EE_L = "arm_l_end_link"
+EE_R = "arm_r_end_link"
+
+SERVO_HZ   = 50.0
+SERVO_LIFE = 0.02
+
+SAVE_DIR = "detect_output"
+MAX_PICK_DEFAULT = 20
+
+# V4.14：去箱子放料时，先比最终放料点额外抬高 5cm，再水平过去，避免碰箱子。
+DROP_APPROACH_EXTRA_Z = 0.05
+
+# V4.14：松夹后的斜向快速甩料参数。
+# 斜向方向：X略往前、Z往下，Y保持基本不变。
+SHAKE_SLANT_X = 0.035      # 斜甩时 X 方向偏移 3.5cm
+SHAKE_SLANT_Z = -0.055     # 斜甩时 Z 方向向下 5.5cm
+SHAKE_UP_Z = 0.015         # 回弹时 Z 上抬 0.5cm
+SHAKE_FAST_DUR = 0.08      # v11：抖料更快，单段 0.08s      # 单段动作时长，越小频率越快；V4.14 提快
+
+# v4.13-stable-safe：优先稳定，不再使用 v4.14 的激进提速。
+FAST_MODE = False
+
+# 放箱动作时长
+DUR_DROP_HEIGHT_ALIGN = 0.45
+DUR_DROP_HORIZONTAL = 0.72
+DUR_DROP_VERTICAL = 0.32
+
+# 放完返回动作时长
+DUR_EXIT_BOX_UP = 0.45
+DUR_RETURN_ARM = 0.70
+
+# 腰部动作等待时间
+WAIT_BODY_UPRIGHT = 0.78
+WAIT_BODY_TURN = 0.86
+WAIT_BODY_RETURN = 0.78
+WAIT_BODY_STANDBY = 0.92
+
+# 手臂关节回位等待
+WAIT_JOINT_RETURN = 1.05
+
+# V4.15：伺服失败硬拦截阈值。
+# GDK 的 end_effector_pose_control 是连续插补控制，不能只发命令就默认到位。
+# 到位误差超过阈值时，本轮直接中止：不闭爪、不放料、不计数。
+MAX_ALIGN_ERR_CM = 8.0
+# 上排横向对齐时只改 Y/Z，目标 Z 高，第一段常有 10~13cm 误差；
+# 能动版 v4.13 会继续进入慢速接近并收敛，所以这里单独放宽上排首段容差。
+MAX_UPPER_ALIGN_ERR_CM = 15.0
+MAX_APPROACH_ERR_CM = 15.0
+MAX_FINAL_ERR_CM = 5.0
+MAX_RETRACT_ERR_CM = 8.0
+
+# 保留变量但默认不再使用：v4.13 成功版横向对齐沿用当前 X。
+ALIGN_SAFE_X_MIN = 0.48
+ALIGN_SAFE_X_MAX = 0.58
+
+MIN_LIFT_REAL_CM = 2.0
+
+# 当前这台 G2 的 omnipicker 夹爪关节范围为 [-0.785, 0]。
+# 当前现场测试：0.0 没有打开，负向接近 -0.78 才是打开方向；0.0 作为闭合端。
+GRIPPER_OPEN_POS = -0.78
+GRIPPER_CLOSE_POS = 0.0
+
+# ════════════════════════════════════════
+# v12 目标选择/可达性策略
+# ════════════════════════════════════════
+LOWER_MIN_CY_GOOD = 225
+LOWER_MIN_CONF_GOOD = 0.75
+LOWER_MIN_DEPTH_GOOD = 0.75
+LOWER_MAX_DEPTH_GOOD = 1.08
+LOWER_MAX_Z_GOOD = 0.90
+
+HAND_Y_DEAD_ZONE = 0.12
+
+# v18：中线目标抓取模式。
+# 工业场景必须全清空，|Y| < HAND_Y_DEAD_ZONE 的目标不能直接跳过。
+# 普通目标优先；没有普通目标时，中线目标先用优先手抓；
+# 横向对齐失败后自动换另一只手试一次，两只手都不行才中止/报警。
+CENTER_TARGET_MODE = True
+CENTER_ALIGN_ERR_LIMIT_CM = 12.0
+CENTER_RETRY_OTHER_ARM = True
+CENTER_FAIL_STOP = False
+
+# v22：上排清理模式。
+# 当连续多轮没有有效下排时，认为下排已基本清空；
+# 后续每轮不再先弯腰，而是直接直腰检测/抓取上排，减少腰部来回和视觉坐标漂移。
+ENABLE_UPPER_ONLY_MODE = True
+UPPER_ONLY_NO_LOWER_STREAK = 2
+BODY_SPEED_FAST = 0.52
+# v37：工业节拍速度分档。空手动作快，夹料动作稳。
+BODY_SPEED_FAST_EMPTY = 0.56
+BODY_SPEED_CARRY = 0.40
+UPPER_ONLY_RECHECK_LOWER_EVERY = 2
+
+# v23：扫描候选可信度过滤。
+# 多角度扫描阶段必须按 base_link Z 分类上下排，不能用像素 cy。
+SCAN_UPPER_DEPTH_MIN = 0.50
+SCAN_UPPER_DEPTH_MAX = 0.95
+SCAN_UPPER_X_MIN = 0.45
+SCAN_UPPER_X_MAX = 0.82
+SCAN_UPPER_Z_MIN = 1.05
+SCAN_UPPER_Z_MAX = 1.35
+
+SCAN_LOWER_DEPTH_MIN = 0.70
+SCAN_LOWER_DEPTH_MAX = 1.12
+SCAN_LOWER_X_MIN = 0.30
+SCAN_LOWER_X_MAX = 1.00
+SCAN_LOWER_Z_MIN = 0.50
+SCAN_LOWER_Z_MAX = 1.02
+
+# 上排中线目标主手横向对齐放宽，避免 13~16cm 就过早换另一只手。
+CENTER_UPPER_ALIGN_ERR_LIMIT_CM = 16.0
+
+# 上排右手最终 X 补偿限幅，防止异常 depth 把 X 补偿算成负数或过大。
+UPPER_RIGHT_X_COMP_MIN = 0.085
+UPPER_RIGHT_X_COMP_MAX = 0.140
+
+# v29：抓后验证使用独立置信度阈值，避免 CONF_THRES 未定义。
+VERIFY_CONF_THRES = 0.50
+
+# v29：现场反馈左手上/下排抓点偏高，左手抓取Z整体下移3.5cm。
+LEFT_GRASP_Z_DOWN_COMP = 0.035
+
+# v30：进入上排清理模式前，必须弯腰确认下排为空，避免太早永久跳过下排。
+ENABLE_LOWER_CONFIRM_BEFORE_UPPER_ONLY = True
+LOWER_CONFIRM_SCAN_POSES = [
+    HEAD_DOWN,
+    [0.0, 0.16, 0.30],
+    [0.0, -0.16, 0.30],
+]
+LOWER_CONFIRM_WAIT = 0.45
+
+# v30：左手抓取Z分排补偿。上排下移减小到2.0cm；下排保留3.5cm。
+UPPER_LEFT_GRASP_Z_DOWN_COMP = 0.020
+LOWER_LEFT_GRASP_Z_DOWN_COMP = 0.035
+
+# v30：上排左手不要只靠extra，给最终X补偿一个较温和的下限。
+UPPER_LEFT_X_COMP_MIN = 0.050
+
+# v31：右手抓取Z分排补偿。上排右手下移从6cm降到5cm，避免从料下方擦过；下排仍保持6cm。
+UPPER_RIGHT_GRASP_Z_DOWN_COMP = 0.050
+LOWER_RIGHT_GRASP_Z_DOWN_COMP = 0.040
+
+# v35：右下角下排保守抓取模式。
+# 日志证明 Y<-0.30 的最右侧下排，右手普通精确推进目标太前/太低，反复到不了。
+# 保守模式不再强追目标点，而是在右手稳定可达区域闭爪尝试。
+RIGHT_LOWER_CORNER_Y_TH = -0.30
+RIGHT_LOWER_CORNER_Z_DOWN_COMP = 0.020
+RIGHT_LOWER_CORNER_X_COMP = 0.000
+RIGHT_LOWER_CORNER_FINAL_ERR_CM = 8.0
+RIGHT_LOWER_CORNER_APPROACH_BACK = 0.075
+
+# v36：最后阶段状态机保护。
+# YOLO反复看到疑似料但深度失败，不能当作清空；应退出upper_only并报警/重试。
+DEPTH_FAIL_SEEN_CONF_THRES = 0.50
+DEPTH_FAIL_SEEN_MIN_AREA = 120
+DEPTH_FAIL_SEEN_MAX_STREAK = 3
+
+# v38/v39：工业状态机 + 增强深度采样 + 节拍提速。
+# 目标：最后几根料不再因为中心深度打到背景/反光就无限空转。
+ENHANCED_DEPTH_ENABLE = True
+DEPTH_PATCH_RADII = [3, 5, 8]
+DEPTH_MULTI_ATTEMPTS = 8
+DEPTH_MIN_VALID_PIXELS = 3
+UPPER_ONLY_MAX_NO_TRUST_STREAK = 2
+GLOBAL_RECHECK_AFTER_UPPER_FAIL = True
+
+# v39：工业节拍提速。伺服分段时长统一参数化，便于现场微调。
+DUR_ALIGN_SERVO = 1.35
+DUR_APPROACH_SERVO = 1.45
+DUR_FINAL_SERVO = 1.45
+DUR_RETRACT_SERVO = 1.05
+RELEASE_SETTLE_WAIT = 0.16
+
+# v39：多角度扫描早停。已有足够可信候选后不再扫满7个角度，提升节拍。
+SCAN_EARLY_STOP_ENABLE = True
+SCAN_EARLY_STOP_MIN_ANGLE = 3
+SCAN_EARLY_STOP_MIN_SCORE = 102.0
+SCAN_EARLY_STOP_MIN_CANDIDATES = 2
+
+# v40：自动保存完整日志，方便工业现场复盘。
+SCRIPT_VERSION = "v55"
+RUN_LOG_DIR_DEFAULT = "/data/robot_test/run_logs"
+
+# v40：下排夹料后从低位去箱子，第一段不能太猛。
+# 先做一次垂直预抬，再进入过箱高度，避免 40cm/0.5s 的大跨度甩料。
+LOWER_DROP_PRELIFT_Z = 0.18
+DUR_LOWER_DROP_PRELIFT = 0.45
+DUR_DROP_HEIGHT_ALIGN_LOWER = 0.95
+
+# v40：上排清理模式里，如果当前直腰画面明显是下排候选，立即复查下排，不再隔轮等待。
+UPPER_ONLY_DIRECT_LOWER_CY = 200
+
+# v40：清空模式。--clear-all 时，max 作为安全上限；真正结束应以连续空料确认为准。
+CLEAR_EMPTY_CONFIRM_ROUNDS_DEFAULT = 2
+
+# v42：工业安全边界与故障熔断。
+JOINT_FAIL_ROUND_LIMIT = 2
+BODY_FAIL_ROUND_LIMIT = 2
+SAFE_Y_ABS_MAX_NORMAL = 0.55
+SAFE_Y_ABS_MAX_HARD = 0.62
+
+# v42：下排密集场景抓后验证容易误判；下排安全送箱后记为疑似成功。
+COUNT_LOWER_SUSPECTED_SUCCESS = True
+
+# v42：下排中线偏右目标给右手更符合实际横向可达；右手精确推进容差略放宽。
+LOWER_CENTER_RIGHT_Y_TH = -0.05
+LOWER_CENTER_RIGHT_FINAL_ERR_CM = 6.5
+
+# v43：已处理目标冷却，避免 success/suspected_success 后重复抓同一区域。
+DONE_PIXEL_RADIUS = 22
+DONE_BASE_RADIUS = 0.035
+DONE_SKIP_ROUNDS = 2
+
+# v45：done_targets 不能把相邻下排误判为已处理。
+# 如果下排候选被冷却挡掉，但距离上一个已处理目标已经足够远，则允许本轮破例抓。
+DONE_LOWER_OVERRIDE_PIXEL_RADIUS = 18
+DONE_LOWER_OVERRIDE_BASE_RADIUS = 0.030
+LOWER_DONE_BLOCKED_CONFIRM_ENABLE = True
+
+# v46：严格清空确认 + 下排库存复查。
+# done_targets 只用于避免重复抓，不能作为“物理清空”的依据。
+STRICT_CLEAR_CONFIRM_ENABLE = True
+CLEAR_RAW_DET_MAX_FOR_EMPTY = 0
+CLEAR_DONE_VISIBLE_BLOCKS_EMPTY = True
+CLEAR_DEPTH_UNCERTAIN_BLOCKS_EMPTY = True
+MANUAL_CONFIRM_AFTER_UNCERTAIN_ROUNDS = 2
+
+# 下排库存复查：进入上排前必须确认下排 truly empty。
+LOWER_INVENTORY_SCAN_ENABLE = True
+LOWER_INVENTORY_CONFIRM_BEFORE_UPPER = True
+LOWER_INVENTORY_DEPTH_MIN = 0.70
+LOWER_INVENTORY_DEPTH_MAX = 1.15
+LOWER_INVENTORY_BASE_Z_MAX = 1.02
+LOWER_INVENTORY_MIN_CONF = 0.50
+LOWER_INVENTORY_POSES = [
+    HEAD_DOWN,
+    [0.0, 0.18, 0.32],
+    [0.0, -0.18, 0.32],
+    [0.0, 0.00, 0.42],
+    [0.0, 0.00, 0.22],
+]
+
+# 下排视觉复查降频：下排 gripper-first，默认不做耗时视觉验证。
+LOWER_VISUAL_VERIFY_ENABLE = False
+LOWER_VISUAL_VERIFY_IF_FINAL_ERR_GT_CM = 5.0
+
+# v48：抓后验证升级。
+# 不再只看“附近有没有框”，而是判断“原来那一根是否还在”。
+POST_VERIFY_ENABLE = True
+POST_VERIFY_LOWER_ENABLE = True
+POST_VERIFY_UPPER_ENABLE = True
+POST_VERIFY_IOU_FAIL = 0.38
+POST_VERIFY_CENTER_FAIL_PX_LOWER = 34
+POST_VERIFY_CENTER_FAIL_PX_UPPER = 42
+POST_VERIFY_NEAR_WARN_PX_LOWER = 58
+POST_VERIFY_NEAR_WARN_PX_UPPER = 65
+POST_VERIFY_CONF_THRES = 0.45
+POST_VERIFY_MIN_AREA_RATIO = 0.45
+POST_VERIFY_MAX_AREA_RATIO = 2.20
+POST_VERIFY_UNKNOWN_COUNTS_AS_PROBABLE = True
+
+# v49：抓后验证图片保存。
+# 红框=抓前原目标bbox；绿框=抓后所有检测框；黄框=best match；图中文字显示 status/IoU/dist。
+VERIFY_DEBUG_SAVE_IMAGES = True
+VERIFY_DEBUG_DIR = "/data/robot_test/verify_debug"
+VERIFY_DEBUG_DRAW_ALL_DETS = True
+VERIFY_DEBUG_JPEG_QUALITY = 92
+
+# v50：验证状态升级 + 放料点前移。
+# 旁边还有料但原目标已离开，不再叫 probable_success，而叫 verified_success_with_neighbors。
+POST_VERIFY_NEIGHBOR_IOU_MAX = 0.32
+POST_VERIFY_NEIGHBOR_DIST_MIN = 35.0
+
+# 左右手放料点整体向机器人前方/箱内方向移动 5cm。
+# 如果现场发现方向反了，把 +0.05 改成 -0.05。
+DROP_IN_BOX_FORWARD_X = 0.05
+
+# v51：放箱转腰提速。只加快腰部转箱这一段，不改抓取姿态安全速度。
+BODY_SPEED_TURN_CARRY = 0.52
+WAIT_BODY_TURN_FAST = 0.62
+
+# v51：左右手放料点独立偏移，后续可分别标定。
+# 继承 v50：X 方向先整体向箱内/前方移动 5cm。
+DROP_OFFSET_L = [0.13, 0.00, 0.00]
+DROP_OFFSET_R = [0.13, 0.00, 0.00]
+
+# v51：严格清空复查发现可信目标后，不丢掉，保存为 pending target，下一轮直接接管抓取。
+ENABLE_PENDING_TARGET_FROM_CLEAR = True
+
+# v51：最后阶段小面积/挂钩/反光假框抑制。连续深度失败后不再阻塞清空确认。
+ARTIFACT_IGNORE_ENABLE = True
+ARTIFACT_DEPTH_FAIL_ROUNDS = 3
+ARTIFACT_KEY_GRID_PX = 24
+ARTIFACT_SMALL_AREA = 260
+
+# v52：上排状态机修复。
+# 下排确认清空后，当前轮立即进入 upper_only；上排抓取前强制直腰姿态保险。
+UPPER_ONLY_IMMEDIATE_AFTER_LOWER_EMPTY = True
+FORCE_UPPER_UPRIGHT_BEFORE_GRASP = True
+UPPER_GRASP_POSTURE_WAIT = 0.25
+
+# v53：lower_inventory_scan 工业化假框抑制。
+# 下排已清空后，cy≈200~230 的挂钩/边框/反光假框不能长期阻塞进入上排。
+LOWER_INVENTORY_ARTIFACT_ENABLE = True
+LOWER_INVENTORY_ARTIFACT_DEPTH_FAIL_ROUNDS = 2
+LOWER_INVENTORY_ARTIFACT_AREA_MAX = 900
+LOWER_INVENTORY_ARTIFACT_CY_MIN = 175
+LOWER_INVENTORY_ARTIFACT_CY_MAX = 245
+LOWER_INVENTORY_ARTIFACT_ALLOW_EMPTY_IF_ONLY_ARTIFACTS = True
+
+# v53：同一轮上排姿态保险只执行一次，避免重复直腰命令拖节拍。
+UPPER_POSTURE_GUARD_ONCE_PER_ROUND = True
+
+# v54：工业化补料安全流程。
+# 创建 /data/robot_test/PAUSE_REFILL 文件触发安全暂停；
+# 删除该文件后，倒计时恢复运行。
+REFILL_SAFE_ENABLE_DEFAULT = True
+REFILL_PAUSE_FILE = "/data/robot_test/PAUSE_REFILL"
+REFILL_RESUME_COUNTDOWN = 3
+REFILL_PAUSE_CHECK_EACH_ROUND = True
+
+VOICE_ENABLE_DEFAULT = True
+VOICE_COOLDOWN_SEC = 3.0
+
+# v54：放箱后保存图片，用于判断是否真正进箱/是否偏箱外。
+DROP_DEBUG_SAVE_IMAGES = True
+DROP_DEBUG_DIR = "/data/robot_test/drop_debug"
+
+# v55：总统/工厂示范大屏 Dashboard 数据接口。
+DASHBOARD_ENABLE_DEFAULT = True
+DASHBOARD_DIR = "/data/robot_test/dashboard"
+DASHBOARD_STATUS_JSON = "status.json"
+DASHBOARD_PORT = 8088
+DASHBOARD_START_HTTP_SERVER_DEFAULT = True
+DASHBOARD_CAMERA_SAVE_EVERY_SEC = 0.6
+DASHBOARD_ATOMIC_WRITE = True
+
+
+
+
+
+
+
+
+
+
+
+# v43：工业清空闭环。clear-all 模式必须连续多轮无可信目标才确认清空。
+CLEAR_NO_TARGET_CONFIRM_ROUNDS = 2
+
+# v44：工业节拍与动作美观优化。
+# 1) 自适应伺服时长：短动作更快、长动作不猛。
+ADAPTIVE_SERVO_ENABLE = True
+ADAPT_EMPTY_BASE = 0.22
+ADAPT_EMPTY_SPEED = 0.46
+ADAPT_CARRY_BASE = 0.32
+ADAPT_CARRY_SPEED = 0.34
+ADAPT_MIN_DUR = 0.32
+ADAPT_MAX_DUR_EMPTY = 1.35
+ADAPT_MAX_DUR_CARRY = 1.55
+
+# 2) 最后一根/低置信搜索模式：低置信边缘目标必须有多角度一致性，否则报警而不是盲抓。
+LAST_SEARCH_ENABLE = True
+LAST_SEARCH_LOW_CONF = 0.80
+LAST_SEARCH_MIN_ACCEPT_CONF = 0.70
+LAST_SEARCH_EDGE_X_MARGIN = 85
+LAST_SEARCH_BASE_SIM_THRESH = 0.055
+LAST_SEARCH_ALLOW_IF_POOL_GE = 2
+
+# 3) 下排放箱弧线搬运：低位预抬后走中间过渡点，再到箱子上方，观感更顺。
+LOWER_ARC_ENABLE = True
+LOWER_ARC_XY_RATIO = 0.35
+LOWER_ARC_Z_BELOW_APPROACH = 0.08
+DUR_LOWER_ARC_MID = 0.62
+DUR_LOWER_ARC_ABOVE = 0.70
+
+# 4) 头部下一轮预置：正常循环时直接预置到检测姿态，减少回正再低头的顿挫。
+HEAD_NEXT_DETECT_POSE_ENABLE = True
+
+
+
+
+
+
+
+
+
+# v31：上排闭爪前轻微慢速包夹推进。只在精确推进误差较小时执行，避免大力顶料。
+ENABLE_UPPER_PRE_GRIP_MICRO_PUSH = True
+UPPER_PRE_GRIP_MICRO_PUSH = 0.008
+UPPER_PRE_GRIP_MICRO_PUSH_DUR = 0.32
+UPPER_PRE_GRIP_MICRO_PUSH_MAX_ERR_CM = 3.0
+
+
+
+# v24：上排左手 X 额外补偿。
+# 正值表示沿 base_link X 正方向继续前伸。现场反馈上排左手有点够不到，先额外 +3.5cm。
+UPPER_LEFT_X_EXTRA_COMP = 0.015
+UPPER_LEFT_X_COMP_MIN = 0.070
+UPPER_LEFT_X_COMP_MAX = 0.160
+
+# v24：上排候选评分加强 depth/X 合理性，避免 depth偏近/X偏后的候选抢目标。
+UPPER_SCORE_IDEAL_DEPTH = 0.70
+UPPER_SCORE_IDEAL_X = 0.65
+
+# v25：下排候选可信过滤与排序。
+# 之前“普通下排永远优先”会选到 depth≈0.52、X≈0.43 的假近点，导致空抓。
+# 现在普通/中线下排统一按可信度排序；异常近深度/过小X直接过滤或强降权。
+LOWER_DEPTH_TRUST_MIN = 0.65
+LOWER_DEPTH_TRUST_MAX = 1.12
+LOWER_X_TRUST_MIN = 0.55
+LOWER_X_TRUST_MAX = 0.98
+LOWER_Z_TRUST_MIN = 0.55
+LOWER_Z_TRUST_MAX = 1.02
+
+# 下排最终 X 补偿限幅，避免 depth 异常偏近时算出 25cm 前推。
+LOWER_X_COMP_MIN = -0.030
+LOWER_X_COMP_MAX = 0.150
+LOWER_RIGHT_X_COMP_MIN = 0.010
+
+
+
+
+MAX_TARGET_FAILS = 2
+TARGET_SKIP_ROUNDS = 5
+
+# v13：上排右手前后方向补偿
+# 正值表示沿 base_link X 正方向继续前伸。当前在 v12 基础上额外 +0.5cm。
+# v17：上排右手 X 额外补偿统一说明
+# 只对“上排 + 右手”生效；正值表示沿 base_link X 正方向前伸。
+# 当前值 0.015m = 0.5cm。
+UPPER_RIGHT_X_EXTRA_COMP = 0.025
+
+
+
+
+# V7：上排左手横向补偿。
+# 现场观察：上排左手需要往机器人右侧横移约5cm。
+# base_link 下左侧为 +Y，往右/往中线方向等价于 Y 减小，所以这里设为 -0.05m。
+UPPER_LEFT_Y_COMP = -0.050
+
+
+
+
+# ════════════════════════════════════════
+#  数学工具
+# ════════════════════════════════════════
+
+def _clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+def _qnorm(q):
+    x, y, z, w = q
+    n = math.sqrt(x*x + y*y + z*z + w*w)
+    return [0, 0, 0, 1] if n < 1e-12 else [x/n, y/n, z/n, w/n]
+
+
+def _quat_mul(q1, q2):
+    """
+    四元数乘法，输入/输出均为 [x, y, z, w]。
+    """
+    x1, y1, z1, w1 = q1
+    x2, y2, z2, w2 = q2
+
+    return _qnorm([
+        w1*x2 + x1*w2 + y1*z2 - z1*y2,
+        w1*y2 - x1*z2 + y1*w2 + z1*x2,
+        w1*z2 + x1*y2 - y1*x2 + z1*w2,
+        w1*w2 - x1*x2 - y1*y2 - z1*z2,
+    ])
+
+
+def rotate_quat_local_axis(q, axis, deg):
+    """
+    在末端自身坐标系某个轴上额外旋转 deg 度。
+    q: [x, y, z, w]
+    axis: "x" / "y" / "z"
+    """
+    rad = math.radians(deg)
+    half = rad / 2.0
+    s = math.sin(half)
+    c = math.cos(half)
+
+    axis = axis.lower()
+    if axis == "x":
+        q_rot = [s, 0.0, 0.0, c]
+    elif axis == "y":
+        q_rot = [0.0, s, 0.0, c]
+    elif axis == "z":
+        q_rot = [0.0, 0.0, s, c]
+    else:
+        print(f"    [放料姿态] 未知旋转轴 {axis}，不额外旋转")
+        return q
+
+    return _quat_mul(q, q_rot)
+
+
+def _slerp(q0, q1, t):
+    q0, q1 = _qnorm(q0), list(_qnorm(q1))
+    d = sum(a*b for a, b in zip(q0, q1))
+    if d < 0:
+        q1 = [-x for x in q1]
+        d = -d
+    d = _clamp(d, -1, 1)
+
+    if d > 0.9995:
+        return _qnorm([q0[i] + t*(q1[i]-q0[i]) for i in range(4)])
+
+    t0 = math.acos(d)
+    s0 = math.sin(t0)
+    th = t0 * t
+    sT = math.sin(th)
+    a = math.cos(th) - d * sT / s0
+    b = sT / s0
+    return _qnorm([a*q0[i] + b*q1[i] for i in range(4)])
+
+
+def _lerp3(a, b, t):
+    return [a[i] + (b[i]-a[i]) * t for i in range(3)]
+
+
+def _s_curve(t):
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _rate_sleep(nt, p):
+    now = time.monotonic()
+    if nt > now:
+        time.sleep(nt - now)
+    return nt + p
+
+
+# ════════════════════════════════════════
+#  GDK 控制
+# ════════════════════════════════════════
+
+def read_ee(tf_obj, frame):
+    t = tf_obj.get_tf_from_base_link(frame)
+    return (
+        [t.translation.x, t.translation.y, t.translation.z],
+        [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w],
+    )
+
+
+def joint_move(robot, arm, positions, speed=0.3, wait=3.0, retry=3):
+    joints = JOINTS_L if arm == "left" else JOINTS_R
+
+    for k in range(retry):
+        try:
+            req = agibot_gdk.JointControlReq()
+            req.life_time = wait + 2.0
+            req.joint_names = joints
+            req.joint_positions = positions
+            req.joint_velocities = [speed] * len(joints)
+
+            print(f"    [关节] {arm} 回位 第{k+1}/{retry}次")
+            robot.joint_control_request(req)
+            time.sleep(wait)
+            return True
+
+        except Exception as e:
+            print(f"    [关节] {arm} 回位失败: {e}")
+            time.sleep(2.0)
+
+    print(f"    [关节] {arm} 回位连续失败，触发本轮运动异常标记")
+    try:
+        run._joint_control_fail_total = int(getattr(run, "_joint_control_fail_total", 0)) + 1
+    except Exception:
+        pass
+    return False
+
+
+def body_joint_move(robot, positions, speed=0.22, wait=3.0, name="腰部动作", retry=2):
+    """
+    控制腰部5关节。
+    V4.14 用于：
+      - 第1点：直起腰
+      - 第2点：只转腰
+
+    注意：这里绝不控制左右手。
+    """
+    for k in range(retry):
+        try:
+            req = agibot_gdk.JointControlReq()
+            req.life_time = wait + 2.0
+            req.joint_names = BODY_JOINTS
+            req.joint_positions = positions
+            req.joint_velocities = [speed] * len(BODY_JOINTS)
+
+            print(f"    [{name}] 第{k+1}/{retry}次 目标腰部关节={['%.3f' % p for p in positions]}")
+            robot.joint_control_request(req)
+            time.sleep(wait)
+            return True
+
+        except Exception as e:
+            print(f"    [{name}] 失败: {e}")
+            time.sleep(1.0)
+
+    print(f"    [{name}] 连续失败，触发本轮腰部运动异常标记")
+    try:
+        run._body_control_fail_total = int(getattr(run, "_body_control_fail_total", 0)) + 1
+    except Exception:
+        pass
+    return False
+
+
+def gripper_ctrl(robot, arm, pos):
+    """
+    夹爪控制适配 v10：
+      - 保持主流程语义不变：pos<0.1 表示张开，pos>=0.5 表示闭合
+      - 当前这台 G2 的 omnipicker 范围是 [-0.785, 0]
+      - 现场反馈：发送 0.0 没有打开，所以反转方向：
+          张开 -> -0.78
+          闭合 -> 0.0
+    """
+    raw_pos = float(pos)
+
+    if raw_pos >= 0.5:
+        cmd_pos = float(GRIPPER_CLOSE_POS)
+        action = f"闭合({cmd_pos:.2f}rad)"
+    elif raw_pos <= 0.1:
+        cmd_pos = float(GRIPPER_OPEN_POS)
+        action = f"张开({cmd_pos:.2f}rad)"
+    else:
+        # 中间值按 [-0.78, 0] 插值，raw 越大越接近闭合
+        r = _clamp(raw_pos, 0.0, 1.0)
+        cmd_pos = GRIPPER_OPEN_POS + r * (GRIPPER_CLOSE_POS - GRIPPER_OPEN_POS)
+        cmd_pos = _clamp(cmd_pos, -0.785, 0.0)
+        action = f"位置({cmd_pos:.2f}rad)"
+
+    tool = "left_tool" if arm == "left" else "right_tool"
+    js = agibot_gdk.JointStates()
+    js.group = tool
+    js.target_type = "omnipicker"
+
+    j = agibot_gdk.JointState()
+    j.position = float(cmd_pos)
+
+    js.states = [j]
+    js.nums = 1
+
+    try:
+        robot.move_ee_pos(js)
+        print(f"    [{arm}夹爪] {action}")
+        time.sleep(0.16)
+        return True
+    except Exception as e:
+        print(f"    [{arm}夹爪] 控制失败 raw={raw_pos:.3f} cmd={cmd_pos:.3f}: {e}")
+        return False
+
+
+def smooth_servo_to(robot, tf_obj, target_pos, target_quat, arm, dur=2.0):
+    period = 1.0 / SERVO_HZ
+    steps  = max(1, int(dur * SERVO_HZ))
+
+    grp = getattr(agibot_gdk, "EndEffectorControlGroup", None)
+    if arm == "left":
+        group = 4 if grp is None else getattr(grp, "kLeftArm", 4)
+    else:
+        group = 8 if grp is None else getattr(grp, "kRightArm", 8)
+
+    lp, lq = read_ee(tf_obj, EE_L)
+    rp, rq = read_ee(tf_obj, EE_R)
+    sp, sq = (lp, lq) if arm == "left" else (rp, rq)
+
+    dist = math.sqrt(sum((a-b)**2 for a, b in zip(sp, target_pos)))
+    print(f"    [伺服] {arm}手 距离={dist*100:.1f}cm ({dur:.1f}s)")
+
+    nt = time.monotonic()
+    ep = None
+
+    for i in range(steps):
+        t = _s_curve((i + 1) / steps)
+        cp = _lerp3(sp, target_pos, t)
+        cq = _slerp(sq, target_quat, t)
+
+        ep = agibot_gdk.EndEffectorPose()
+        ep.life_time = float(SERVO_LIFE)
+        ep.group = int(group)
+
+        if arm == "left":
+            ep.left_end_effector_pose.position.x    = cp[0]
+            ep.left_end_effector_pose.position.y    = cp[1]
+            ep.left_end_effector_pose.position.z    = cp[2]
+            ep.left_end_effector_pose.orientation.x = cq[0]
+            ep.left_end_effector_pose.orientation.y = cq[1]
+            ep.left_end_effector_pose.orientation.z = cq[2]
+            ep.left_end_effector_pose.orientation.w = cq[3]
+
+            # 另一只手保持当前读取到的位置
+            ep.right_end_effector_pose.position.x    = rp[0]
+            ep.right_end_effector_pose.position.y    = rp[1]
+            ep.right_end_effector_pose.position.z    = rp[2]
+            ep.right_end_effector_pose.orientation.x = rq[0]
+            ep.right_end_effector_pose.orientation.y = rq[1]
+            ep.right_end_effector_pose.orientation.z = rq[2]
+            ep.right_end_effector_pose.orientation.w = rq[3]
+        else:
+            # 另一只手保持当前读取到的位置
+            ep.left_end_effector_pose.position.x    = lp[0]
+            ep.left_end_effector_pose.position.y    = lp[1]
+            ep.left_end_effector_pose.position.z    = lp[2]
+            ep.left_end_effector_pose.orientation.x = lq[0]
+            ep.left_end_effector_pose.orientation.y = lq[1]
+            ep.left_end_effector_pose.orientation.z = lq[2]
+            ep.left_end_effector_pose.orientation.w = lq[3]
+
+            ep.right_end_effector_pose.position.x    = cp[0]
+            ep.right_end_effector_pose.position.y    = cp[1]
+            ep.right_end_effector_pose.position.z    = cp[2]
+            ep.right_end_effector_pose.orientation.x = cq[0]
+            ep.right_end_effector_pose.orientation.y = cq[1]
+            ep.right_end_effector_pose.orientation.z = cq[2]
+            ep.right_end_effector_pose.orientation.w = cq[3]
+
+        robot.end_effector_pose_control(ep)
+        nt = _rate_sleep(nt, period)
+
+    if ep:
+        for _ in range(max(1, int(0.3 * SERVO_HZ))):
+            robot.end_effector_pose_control(ep)
+            nt = _rate_sleep(nt, period)
+
+    ee = EE_L if arm == "left" else EE_R
+    fp, _ = read_ee(tf_obj, ee)
+    err = math.sqrt(sum((a-b)**2 for a, b in zip(fp, target_pos))) * 100
+    print(f"    [伺服] 到达({fp[0]:.3f},{fp[1]:.3f},{fp[2]:.3f}) 误差={err:.1f}cm")
+    return err
+
+
+def _adaptive_servo_duration(tf_obj, target_pos, arm, carrying=False, min_dur=None, max_dur=None):
+    """
+    v44：按距离自动计算伺服时长。
+    - 空手：更快
+    - 夹料：稍慢，避免甩料
+    """
+    if not ADAPTIVE_SERVO_ENABLE:
+        return None
+
+    try:
+        ee = EE_L if arm == "left" else EE_R
+        cur_pos, _ = read_ee(tf_obj, ee)
+        dist = math.sqrt(sum((float(a) - float(b)) ** 2 for a, b in zip(cur_pos, target_pos)))
+    except Exception:
+        return None
+
+    if carrying:
+        dur = ADAPT_CARRY_BASE + dist / max(0.01, ADAPT_CARRY_SPEED)
+        dur = _clamp(dur, min_dur or ADAPT_MIN_DUR, max_dur or ADAPT_MAX_DUR_CARRY)
+    else:
+        dur = ADAPT_EMPTY_BASE + dist / max(0.01, ADAPT_EMPTY_SPEED)
+        dur = _clamp(dur, min_dur or ADAPT_MIN_DUR, max_dur or ADAPT_MAX_DUR_EMPTY)
+    return float(dur)
+
+
+def smooth_servo_auto(robot, tf_obj, target_pos, target_quat, arm, carrying=False, min_dur=None, max_dur=None, fallback_dur=1.0):
+    dur = _adaptive_servo_duration(tf_obj, target_pos, arm, carrying=carrying, min_dur=min_dur, max_dur=max_dur)
+    if dur is None:
+        dur = fallback_dur
+    return smooth_servo_to(robot, tf_obj, target_pos, target_quat, arm, dur=dur)
+
+
+def vertical_lift_locked(robot, tf_obj, arm, lift_height, dur=3.0):
+    """
+    严格垂直上抬：
+    锁定当前X/Y和当前姿态，只允许Z上升。
+    用于夹住铝型条后脱钩，避免往前漂撞到料架。
+    """
+    period = 1.0 / SERVO_HZ
+    steps = max(1, int(dur * SERVO_HZ))
+
+    grp = getattr(agibot_gdk, "EndEffectorControlGroup", None)
+    if arm == "left":
+        group = 4 if grp is None else getattr(grp, "kLeftArm", 4)
+        ee = EE_L
+    else:
+        group = 8 if grp is None else getattr(grp, "kRightArm", 8)
+        ee = EE_R
+
+    lp, lq = read_ee(tf_obj, EE_L)
+    rp, rq = read_ee(tf_obj, EE_R)
+
+    if arm == "left":
+        start_pos = lp[:]
+        start_quat = lq[:]
+    else:
+        start_pos = rp[:]
+        start_quat = rq[:]
+
+    lock_x = start_pos[0]
+    lock_y = start_pos[1]
+    start_z = start_pos[2]
+    target_z = start_z + lift_height
+
+    print(f"    [严格上抬] 锁定X={lock_x:.3f} Y={lock_y:.3f}，Z {start_z:.3f}->{target_z:.3f}")
+
+    nt = time.monotonic()
+    ep = None
+
+    for i in range(steps):
+        t = _s_curve((i + 1) / steps)
+        z = start_z + lift_height * t
+
+        ep = agibot_gdk.EndEffectorPose()
+        ep.life_time = float(SERVO_LIFE)
+        ep.group = int(group)
+
+        if arm == "left":
+            ep.left_end_effector_pose.position.x = lock_x
+            ep.left_end_effector_pose.position.y = lock_y
+            ep.left_end_effector_pose.position.z = z
+            ep.left_end_effector_pose.orientation.x = start_quat[0]
+            ep.left_end_effector_pose.orientation.y = start_quat[1]
+            ep.left_end_effector_pose.orientation.z = start_quat[2]
+            ep.left_end_effector_pose.orientation.w = start_quat[3]
+
+            ep.right_end_effector_pose.position.x = rp[0]
+            ep.right_end_effector_pose.position.y = rp[1]
+            ep.right_end_effector_pose.position.z = rp[2]
+            ep.right_end_effector_pose.orientation.x = rq[0]
+            ep.right_end_effector_pose.orientation.y = rq[1]
+            ep.right_end_effector_pose.orientation.z = rq[2]
+            ep.right_end_effector_pose.orientation.w = rq[3]
+        else:
+            ep.left_end_effector_pose.position.x = lp[0]
+            ep.left_end_effector_pose.position.y = lp[1]
+            ep.left_end_effector_pose.position.z = lp[2]
+            ep.left_end_effector_pose.orientation.x = lq[0]
+            ep.left_end_effector_pose.orientation.y = lq[1]
+            ep.left_end_effector_pose.orientation.z = lq[2]
+            ep.left_end_effector_pose.orientation.w = lq[3]
+
+            ep.right_end_effector_pose.position.x = lock_x
+            ep.right_end_effector_pose.position.y = lock_y
+            ep.right_end_effector_pose.position.z = z
+            ep.right_end_effector_pose.orientation.x = start_quat[0]
+            ep.right_end_effector_pose.orientation.y = start_quat[1]
+            ep.right_end_effector_pose.orientation.z = start_quat[2]
+            ep.right_end_effector_pose.orientation.w = start_quat[3]
+
+        robot.end_effector_pose_control(ep)
+        nt = _rate_sleep(nt, period)
+
+    if ep:
+        for _ in range(max(1, int(0.5 * SERVO_HZ))):
+            robot.end_effector_pose_control(ep)
+            nt = _rate_sleep(nt, period)
+
+    end_pos, _ = read_ee(tf_obj, ee)
+    drift_x = (end_pos[0] - lock_x) * 100
+    drift_y = (end_pos[1] - lock_y) * 100
+    lift_real = (end_pos[2] - start_z) * 100
+
+    print(f"    [严格上抬] 实际上抬={lift_real:.1f}cm，X漂移={drift_x:.1f}cm，Y漂移={drift_y:.1f}cm")
+    return lift_real
+
+
+def get_drop_pose_for_arm(arm):
+    if arm == "left":
+        q = DROP_POSE_L_QUAT[:]
+
+        if LEFT_DROP_ROTATE_90:
+            q = rotate_quat_local_axis(q, LEFT_DROP_ROTATE_AXIS, LEFT_DROP_ROTATE_DEG)
+            print(
+                f"    [放料姿态] 左手末端额外绕自身{LEFT_DROP_ROTATE_AXIS.upper()}轴"
+                f"横向旋转 {LEFT_DROP_ROTATE_DEG:.1f} 度"
+            )
+
+        pos = DROP_POSE_L_POS[:]
+        pos[0] += DROP_OFFSET_L[0]
+        pos[1] += DROP_OFFSET_L[1]
+        pos[2] += DROP_OFFSET_L[2]
+        print(
+            f"    [放料规划] 左手放料点偏移 "
+            f"X={DROP_OFFSET_L[0]*100:.1f}cm Y={DROP_OFFSET_L[1]*100:.1f}cm Z={DROP_OFFSET_L[2]*100:.1f}cm "
+            f"-> pos=({pos[0]:.3f},{pos[1]:.3f},{pos[2]:.3f})"
+        )
+        return pos, q
+
+    q = DROP_POSE_R_QUAT[:]
+    if RIGHT_DROP_ROTATE_90:
+        q = rotate_quat_local_axis(q, RIGHT_DROP_ROTATE_AXIS, RIGHT_DROP_ROTATE_DEG)
+        print(
+            f"    [放料姿态] 右手末端额外绕自身{RIGHT_DROP_ROTATE_AXIS.upper()}轴"
+            f"横向旋转 {RIGHT_DROP_ROTATE_DEG:.1f} 度，像左手一样横过来放"
+        )
+
+    pos = DROP_POSE_R_POS[:]
+    pos[0] += DROP_OFFSET_R[0]
+    pos[1] += DROP_OFFSET_R[1]
+    pos[2] += DROP_OFFSET_R[2]
+    print(
+        f"    [放料规划] 右手放料点偏移 "
+        f"X={DROP_OFFSET_R[0]*100:.1f}cm Y={DROP_OFFSET_R[1]*100:.1f}cm Z={DROP_OFFSET_R[2]*100:.1f}cm "
+        f"-> pos=({pos[0]:.3f},{pos[1]:.3f},{pos[2]:.3f})"
+    )
+    return pos, q
+
+
+def shake_arm_after_release(robot, tf_obj, arm, shake_count=3):
+    """
+    V4.14 松开夹爪后，快速斜向甩料。
+
+    不是简单上下抖：
+      - 先快速斜向下/向前甩一下，末端姿态也略微变“低头”
+      - 再快速回到略高位置
+      - 重复 5 次
+
+    目的：让铝型条脱离夹爪和箱边，避免被挂住。
+    """
+    ee = EE_L if arm == "left" else EE_R
+
+    try:
+        base_pos, base_quat = read_ee(tf_obj, ee)
+    except Exception as e:
+        print(f"    [5.5] 斜向甩料前读取末端失败，跳过: {e}")
+        return
+
+    print(f"    [5.5] 松夹后快速斜向甩料 {shake_count} 次，防止铝型条挂住")
+
+    # 让左右手的斜向 X 方向一致：都略向机器人前方/箱内方向甩。
+    # 如果现场发现方向反了，只需要把 SHAKE_SLANT_X 改成负数。
+    slant_x = SHAKE_SLANT_X
+
+    # 姿态也做一个“低头/下压”的偏置。
+    # 这里不做复杂欧拉角转换，直接在四元数 x/y 上小幅加偏后归一化，形成更明显的斜甩姿态。
+    if arm == "left":
+        slant_quat = _qnorm([
+            base_quat[0] + 0.10,
+            base_quat[1] - 0.06,
+            base_quat[2],
+            base_quat[3],
+        ])
+    else:
+        slant_quat = _qnorm([
+            base_quat[0] - 0.10,
+            base_quat[1] - 0.06,
+            base_quat[2],
+            base_quat[3],
+        ])
+
+    for i in range(shake_count):
+        slant_down_pos = [
+            base_pos[0] + slant_x,
+            base_pos[1],
+            base_pos[2] + SHAKE_SLANT_Z,
+        ]
+        rebound_pos = [
+            base_pos[0],
+            base_pos[1],
+            base_pos[2] + SHAKE_UP_Z,
+        ]
+
+        print(f"      斜甩 {i+1}/{shake_count}: 快速斜向下")
+        smooth_servo_to(
+            robot,
+            tf_obj,
+            slant_down_pos,
+            slant_quat,
+            arm,
+            dur=SHAKE_FAST_DUR,
+        )
+
+        print(f"      斜甩 {i+1}/{shake_count}: 快速回弹")
+        smooth_servo_to(
+            robot,
+            tf_obj,
+            rebound_pos,
+            base_quat,
+            arm,
+            dur=SHAKE_FAST_DUR,
+        )
+
+    print("      斜甩结束，回到放料中心高度")
+    smooth_servo_to(robot, tf_obj, base_pos, base_quat, arm, dur=0.25)
+
+def _fmt_cm(v):
+    return "None" if v is None else f"{v:.1f}cm"
+
+
+def _servo_failed(err_cm, limit_cm):
+    return err_cm is None or err_cm > limit_cm
+
+
+def choose_target_with_valid_depth(detections, target_det, camera):
+    """
+    v11 目标深度筛选：
+      - target_det 优先试
+      - 深度失败：换下一个
+      - 上排 depth < 0.50m：认为是边缘/挂钩/反光，换下一个
+      - 不再因为第一个假点失败就整轮跳过
+    """
+    if not detections:
+        return None
+
+    ordered = []
+    if target_det is not None:
+        ordered.append(target_det)
+    for d in detections:
+        if target_det is None or d.get("cx") != target_det.get("cx") or d.get("cy") != target_det.get("cy"):
+            ordered.append(d)
+
+    for det in ordered:
+        cx, cy = det["cx"], det["cy"]
+        depth = get_valid_depth(cx, cy, camera)
+
+        if depth is None:
+            print(f"  候选 像素({cx},{cy}) 深度采样失败，试下一个")
+            continue
+
+        if cy < 180 and depth < 0.50:
+            print(
+                f"  上排候选 像素({cx},{cy}) depth={depth:.3f}m 过小，"
+                f"疑似边缘/挂钩/反光，试下一个"
+            )
+            continue
+
+        return det, depth
+
+    return None
+
+def _target_key_from_det(det, grid=18):
+    """
+    把像素目标映射到粗网格，用于记录“本次运行中反复到不了的目标”。
+    grid 不宜太小，避免同一根铝型条因为像素抖动被当成新目标。
+    """
+    try:
+        return (int(round(float(det["cx"]) / grid)), int(round(float(det["cy"]) / grid)))
+    except Exception:
+        return None
+
+
+def abort_pick_and_return_ready(robot, tf_obj, arm, reason=""):
+    try:
+        run._last_return_ok = False
+    except Exception:
+        pass
+    """
+    V4.17 抓取失败回退：
+      - 不进入放料流程
+      - 打开夹爪
+      - 尽量用关节控制把当前手回到 RETRACT
+      - 不再强制走末端待机点，避免末端伺服失败后反复卡住
+    """
+    print(f"    [抓取中止] {reason}")
+    print("    [抓取中止] 不放料、不计数，打开夹爪，当前手回RETRACT")
+
+    try:
+        gripper_ctrl(robot, arm, 0.0)
+        time.sleep(0.3)
+    except Exception as e:
+        print(f"    [抓取中止] 打开夹爪失败: {e}")
+
+    try:
+        ee = EE_L if arm == "left" else EE_R
+        cur_pos, cur_quat = read_ee(tf_obj, ee)
+        safe_up = [cur_pos[0], cur_pos[1], cur_pos[2] + 0.06]
+        # 这里只做小幅上抬，误差不作为继续条件，避免卡死。
+        smooth_servo_to(robot, tf_obj, safe_up, cur_quat, arm, dur=0.8)
+    except Exception as e:
+        print(f"    [抓取中止] 当前手上抬退出失败，继续关节回位: {e}")
+
+    try:
+        if arm == "left":
+            joint_move(robot, "left", RETRACT_L, speed=0.25, wait=WAIT_JOINT_RETURN, retry=2)
+        else:
+            joint_move(robot, "right", RETRACT_R, speed=0.25, wait=WAIT_JOINT_RETURN, retry=2)
+    except Exception as e:
+        print(f"    [抓取中止] 当前手关节回RETRACT失败: {e}")
+
+    try:
+        robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+        time.sleep(0.5)
+    except Exception as e:
+        print(f"    [抓取中止] 头部回正失败: {e}")
+
+def move_to_pick_standby_pose(robot, tf_obj):
+    """
+    v24 回到下一轮抓料待机点。
+    - 普通模式：左右臂回 RETRACT，腰部回弯腰抓料待机点
+    - 上排清理模式：左右臂回 RETRACT，腰部保持/回到直腰上排待机点，避免下一轮再弯腰-直腰
+    """
+    print("    [6.3] 回到抓料待机点：左右臂用关节控制回RETRACT，避免大跨度末端伺服")
+
+    print("    [6.3.1] 左臂关节回RETRACT")
+    joint_move(robot, "left", RETRACT_L, speed=0.30, wait=WAIT_JOINT_RETURN, retry=2)
+
+    print("    [6.3.2] 右臂关节回RETRACT")
+    joint_move(robot, "right", RETRACT_R, speed=0.30, wait=WAIT_JOINT_RETURN, retry=2)
+
+    if bool(getattr(run, "_upper_only_mode", False)):
+        print("    [6.3.3] 上排清理模式：腰部回到直腰上排待机点")
+        body_joint_move(
+            robot,
+            UPPER_PICK_BODY_POS,
+            speed=BODY_SPEED_FAST_EMPTY,
+            wait=WAIT_BODY_UPRIGHT,
+            name="上排清理-腰部"
+        )
+    else:
+        print("    [6.3.3] 腰部回到弯腰抓料待机点")
+        body_joint_move(
+            robot,
+            PICK_STANDBY_BODY_POS,
+            speed=BODY_SPEED_FAST_EMPTY,
+            wait=WAIT_BODY_STANDBY,
+            name="抓料待机-腰部"
+        )
+
+
+def return_from_box_to_pick_ready(robot, tf_obj, arm):
+    """
+    放完料后，从箱子位置返回下一轮抓取准备姿态。
+    顺序：
+      1. 当前抓取手先从箱子里上抬退出
+      2. 腰部从转腰姿态回到直腰姿态
+      3. 左右手回到 RETRACT
+      4. 头部回正
+    """
+    print("\n  [6] 放料后原路返回，准备下一轮")
+
+    ee = EE_L if arm == "left" else EE_R
+
+    # 1. 先让放料手向上退出，避免从箱子里横向刮出来
+    try:
+        cur_pos, cur_quat = read_ee(tf_obj, ee)
+        safe_up = [cur_pos[0], cur_pos[1], cur_pos[2] + 0.08]
+        print("    [6.1] 手臂从箱子中上抬退出")
+        smooth_servo_auto(robot, tf_obj, safe_up, cur_quat, arm, carrying=False, fallback_dur=DUR_EXIT_BOX_UP, max_dur=max(DUR_EXIT_BOX_UP, 0.55))
+    except Exception as e:
+        print(f"    [6.1] 手臂上抬退出失败，继续执行腰部返回: {e}")
+
+    # 2. 腰部从转腰姿态回到直腰姿态，只动腰
+    print("    [6.2] 腰部从放料方向转回直腰点")
+    body_joint_move(
+        robot,
+        UPRIGHT_BODY_POS,
+        speed=BODY_SPEED_CARRY,
+        wait=WAIT_BODY_RETURN,
+        name="腰部转回"
+    )
+
+    # 3. 回到抓料待机点：腰部 + 左右手
+    move_to_pick_standby_pose(robot, tf_obj)
+
+    # 4. 头部预置到下一轮检测姿态，减少“回正再低头”的顿挫。
+    try:
+        if HEAD_NEXT_DETECT_POSE_ENABLE:
+            if bool(getattr(run, "_upper_only_mode", False)):
+                print("    [6.4] 上排清理模式：头部预置到下一轮上排检测姿态")
+                robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+            else:
+                print("    [6.4] 头部预置到下一轮下排检测姿态")
+                robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+            time.sleep(0.15)
+        else:
+            print("    [6.4] 头部回正")
+            robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+            time.sleep(0.25)
+    except Exception as e:
+        print(f"    [6.4] 头部姿态预置失败: {e}")
+
+    try:
+        run._last_return_ok = True
+    except Exception:
+        pass
+    print("    [6] 已回到下一轮抓取准备状态")
+
+
+def place_in_box_v4(robot, tf_obj, arm, row_name=None, confirm=False, camera=None, pick_id=None):
+    """
+    V4.14 放箱流程：
+      第1点：直起腰，只动腰
+      第2点：只转腰，只动腰，手臂不动
+      第3点：当前抓取手移动到箱子放料点
+      松爪
+      返回下一轮准备姿态
+    """
+    print(f"\n  [5] 直起腰 / 只转腰 / 放入箱子")
+
+    print("    [5.1] 第1点：直起腰，只控制腰部")
+    body_joint_move(
+        robot,
+        UPRIGHT_BODY_POS,
+        speed=BODY_SPEED_CARRY,
+        wait=WAIT_BODY_UPRIGHT,
+        name="直起腰"
+    )
+
+    print("    [5.2] 第2点：只转腰，只控制腰部，手臂不动")
+    body_joint_move(
+        robot,
+        TURN_WAIST_BODY_POS,
+        speed=BODY_SPEED_TURN_CARRY,
+        wait=WAIT_BODY_TURN_FAST,
+        name="只转腰-提速"
+    )
+
+    print("    [5.3] 第3点：先对齐放料高度，再水平直线去箱子放料位置")
+    drop_pos, drop_quat = get_drop_pose_for_arm(arm)
+
+    # 5.3.1 转腰后，先把当前抓取手升到比最终放料点高 5cm 的过箱高度。
+    # 只改 Z，不改 X/Y，避免斜着扫向箱子。
+    ee = EE_L if arm == "left" else EE_R
+    cur_pos, _ = read_ee(tf_obj, ee)
+    approach_z = drop_pos[2] + DROP_APPROACH_EXTRA_Z
+
+    # v40：下排抓取后末端很低，如果直接去过箱高度会出现 40cm/0.5s 的大跨度。
+    # 工业场景先垂直预抬，再去过箱高度，动作更稳、更像产线节拍。
+    if row_name == "下排" and cur_pos[2] + LOWER_DROP_PRELIFT_Z < approach_z:
+        prelift_z = cur_pos[2] + LOWER_DROP_PRELIFT_Z
+        prelift_pos = [cur_pos[0], cur_pos[1], prelift_z]
+        print(
+            f"    [5.3.0] 下排夹料低位预抬: 当前Z={cur_pos[2]:.3f} "
+            f"-> 预抬Z={prelift_z:.3f}"
+        )
+        smooth_servo_to(
+            robot,
+            tf_obj,
+            prelift_pos,
+            drop_quat,
+            arm,
+            dur=DUR_LOWER_DROP_PRELIFT
+        )
+        try:
+            cur_pos, _ = read_ee(tf_obj, ee)
+        except Exception:
+            cur_pos = prelift_pos
+
+    above_drop_pos = [drop_pos[0], drop_pos[1], approach_z]
+
+    if row_name == "下排" and LOWER_ARC_ENABLE:
+        # v44：下排夹料后走平滑弧线，不再“原地猛抬再横移”。
+        mid_xy = [
+            cur_pos[0] + (drop_pos[0] - cur_pos[0]) * LOWER_ARC_XY_RATIO,
+            cur_pos[1] + (drop_pos[1] - cur_pos[1]) * LOWER_ARC_XY_RATIO,
+        ]
+        mid_z = max(cur_pos[2], approach_z - LOWER_ARC_Z_BELOW_APPROACH)
+        mid_pos = [mid_xy[0], mid_xy[1], mid_z]
+        print(
+            f"    [5.3.1] 下排弧线搬运中间点: "
+            f"({mid_pos[0]:.3f},{mid_pos[1]:.3f},{mid_pos[2]:.3f})"
+        )
+        smooth_servo_auto(
+            robot,
+            tf_obj,
+            mid_pos,
+            drop_quat,
+            arm,
+            carrying=True,
+            fallback_dur=DUR_LOWER_ARC_MID,
+            min_dur=0.50,
+            max_dur=DUR_DROP_HEIGHT_ALIGN_LOWER,
+        )
+
+        print("    [5.3.2] 下排弧线到箱子上方")
+        smooth_servo_auto(
+            robot,
+            tf_obj,
+            above_drop_pos,
+            drop_quat,
+            arm,
+            carrying=True,
+            fallback_dur=DUR_LOWER_ARC_ABOVE,
+            min_dur=0.55,
+            max_dur=max(DUR_DROP_HEIGHT_ALIGN_LOWER, DUR_LOWER_ARC_ABOVE),
+        )
+    else:
+        height_align_pos = [cur_pos[0], cur_pos[1], approach_z]
+        dur_height = DUR_DROP_HEIGHT_ALIGN
+
+        print(
+            f"    [5.3.1] 先抬到过箱高度: 当前Z={cur_pos[2]:.3f} "
+            f"-> 过箱Z={approach_z:.3f}（放料Z+{DROP_APPROACH_EXTRA_Z*100:.0f}cm, dur={dur_height:.2f}s）"
+        )
+        smooth_servo_auto(
+            robot,
+            tf_obj,
+            height_align_pos,
+            drop_quat,
+            arm,
+            carrying=True,
+            fallback_dur=dur_height,
+            max_dur=max(dur_height, 0.65),
+        )
+
+        # 5.3.2 高度抬够后，保持过箱高度，水平直线移动到箱子上方。
+        print("    [5.3.2] 保持过箱高度，水平直线移动到箱子上方")
+        smooth_servo_auto(
+            robot,
+            tf_obj,
+            above_drop_pos,
+            drop_quat,
+            arm,
+            carrying=True,
+            fallback_dur=DUR_DROP_HORIZONTAL,
+            max_dur=max(DUR_DROP_HORIZONTAL, 0.85),
+        )
+
+    # 5.3.3 到箱子上方后，再垂直下降到最终放料高度。
+    print("    [5.3.3] 到箱子上方后，垂直下降到放料高度")
+    smooth_servo_auto(
+        robot,
+        tf_obj,
+        drop_pos,
+        drop_quat,
+        arm,
+        carrying=True,
+        fallback_dur=DUR_DROP_VERTICAL,
+        max_dur=max(DUR_DROP_VERTICAL, 0.45),
+    )
+
+    if confirm:
+        input("    铝型条到箱子放料位置了吗？回车松开...")
+
+    print("    [5.4] 松开夹爪，放入箱子")
+    gripper_ctrl(robot, arm, 0.0)
+    time.sleep(0.5)
+
+    if camera is not None and pick_id is not None:
+        drop_img = save_drop_debug_image(camera, pick_id, row_name, arm, status="after_release")
+        if drop_img:
+            run._drop_debug_saved_count = int(getattr(run, "_drop_debug_saved_count", 0)) + 1
+
+    # v39：工业节拍版取消全部抖料。
+    # 之前上排仍抖3下，单件会多出约0.7~1.0s，且动作观感不够工业化。
+    # 现在松夹后短暂停顿，直接垂直退出；若现场再次出现挂料，再只给特定料型加一次轻触发。
+    dashboard_update(
+        state="running",
+        step="drop_complete",
+        flow_step="drop",
+        message="Part released into box. Returning to ready pose.",
+        row=_row_en(row_name),
+        arm=arm,
+        drop_image="latest_drop.jpg",
+        safety_mode="AUTO",
+    )
+    print("    [5.5] 工业节拍：取消抖料，短暂停顿后直接退出")
+    time.sleep(RELEASE_SETTLE_WAIT)
+
+    return_from_box_to_pick_ready(robot, tf_obj, arm)
+
+
+# ════════════════════════════════════════
+#  视觉
+# ════════════════════════════════════════
+
+
+def safe_release_to_box_after_verify_fail(robot, tf_obj, arm, row_name, reason=""):
+    """
+    v33：闭爪、上抬、后缩之后，如果抓后验证疑似失败，不能在料架附近打开夹爪。
+    因为此时夹爪可能真的夹着料；原地松爪会把料扔到地上。
+    这里走安全送箱路径：到箱子上方再松爪。默认不计数，由主流程决定。
+    """
+    print(f"\n  [安全释放] {reason}")
+    print("  [安全释放] 已闭爪并上抬/后缩，禁止原地松爪；先送到箱子上方再释放")
+    try:
+        place_in_box_v4(robot, tf_obj, arm, row_name=row_name, confirm=False)
+        print("  [安全释放] 已送到箱子区域释放；本轮标记为疑似，不直接计数")
+        return True
+    except Exception as e:
+        print(f"  [安全释放] 送箱释放失败: {e}")
+        print("  [安全释放] 为避免夹着料乱动，尝试在当前位置上抬后保持夹爪闭合，请人工处理")
+        try:
+            ee = EE_L if arm == "left" else EE_R
+            cur_pos, cur_quat = read_ee(tf_obj, ee)
+            safe_up = [cur_pos[0], cur_pos[1], cur_pos[2] + 0.08]
+            smooth_servo_to(robot, tf_obj, safe_up, cur_quat, arm, dur=0.8)
+        except Exception as ee:
+            print(f"  [安全释放] 应急上抬失败: {ee}")
+        return False
+
+
+
+def decode_color(img):
+    if img is None or img.data is None or len(img.data) == 0:
+        return None
+
+    if img.encoding == agibot_gdk.Encoding.JPEG:
+        return cv2.imdecode(np.frombuffer(img.data, np.uint8), cv2.IMREAD_COLOR)
+
+    if img.encoding == agibot_gdk.Encoding.PNG:
+        return cv2.imdecode(np.frombuffer(img.data, np.uint8), cv2.IMREAD_COLOR)
+
+    if img.encoding == agibot_gdk.Encoding.UNCOMPRESSED:
+        try:
+            if img.color_format == agibot_gdk.ColorFormat.RGB:
+                arr = np.frombuffer(img.data, dtype=np.uint8).reshape(img.height, img.width, 3)
+                return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
+            if img.color_format == agibot_gdk.ColorFormat.BGR:
+                return np.frombuffer(img.data, dtype=np.uint8).reshape(img.height, img.width, 3)
+            if img.color_format == agibot_gdk.ColorFormat.GRAY8:
+                arr = np.frombuffer(img.data, dtype=np.uint8).reshape(img.height, img.width)
+                return cv2.cvtColor(arr, cv2.COLOR_GRAY2BGR)
+        except Exception as e:
+            print(f"    [图像] UNCOMPRESSED 解码失败: {e}")
+            return None
+
+    return None
+
+
+def decode_depth(img):
+    if img is None or img.data is None or len(img.data) == 0:
+        return None
+
+    try:
+        if img.bit_depth == 16:
+            return (
+                np.frombuffer(img.data, dtype=np.uint16)
+                .reshape(img.height, img.width)
+                .astype(np.float32) / 1000.0
+            )
+        return np.frombuffer(img.data, dtype=np.float32).reshape(img.height, img.width)
+    except Exception as e:
+        print(f"    [深度] 解码失败: {e}")
+        return None
+
+
+_yolo_model = None
+
+
+def _enhance_bgr_for_yolo(bgr):
+    """
+    当前现场背景复杂、铝型条反光明显。
+    这里做轻量增强：CLAHE 提升局部对比度 + 锐化。
+    """
+    try:
+        lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
+        l, a, bb = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+        l2 = clahe.apply(l)
+        lab2 = cv2.merge((l2, a, bb))
+        enhanced = cv2.cvtColor(lab2, cv2.COLOR_LAB2BGR)
+
+        blur = cv2.GaussianBlur(enhanced, (0, 0), 1.0)
+        sharp = cv2.addWeighted(enhanced, 1.45, blur, -0.45, 0)
+        return sharp
+    except Exception as e:
+        print(f"    [YOLO增强] 图像增强失败，使用原图: {e}")
+        return bgr
+
+
+def _iou_bbox(a, b):
+    ax1, ay1, ax2, ay2 = a
+    bx1, by1, bx2, by2 = b
+    ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+    iw, ih = max(0, ix2 - ix1), max(0, iy2 - iy1)
+    inter = iw * ih
+    if inter <= 0:
+        return 0.0
+    area_a = max(1, (ax2 - ax1) * (ay2 - ay1))
+    area_b = max(1, (bx2 - bx1) * (by2 - by1))
+    return inter / float(area_a + area_b - inter)
+
+
+def _dedupe_detections(dets):
+    """
+    合并原图/增强图/ROI 产生的重复框。
+    保留置信度更高的框。
+    """
+    if not dets:
+        return []
+
+    dets = sorted(dets, key=lambda d: d["conf"], reverse=True)
+    kept = []
+
+    for d in dets:
+        duplicate = False
+        for k in kept:
+            close_center = abs(d["cx"] - k["cx"]) < 24 and abs(d["cy"] - k["cy"]) < 24
+            overlap = _iou_bbox(d["bbox"], k["bbox"]) > 0.25
+            if close_center or overlap:
+                duplicate = True
+                break
+
+        if not duplicate:
+            kept.append(d)
+
+    kept.sort(key=lambda d: d["cx"])
+    return kept
+
+
+def _run_yolo_view(view_bgr, conf, min_area, x_offset=0, y_offset=0, scale=1.0, tag="full"):
+    """
+    在某个 view 上跑 YOLO，并把框映射回原图坐标。
+    view 可能是 ROI 放大后的图。
+    """
+    global _yolo_model
+
+    results = []
+    for r in _yolo_model(view_bgr, conf=conf, verbose=False):
+        for box in r.boxes:
+            cn = r.names[int(box.cls[0])]
+            if cn != YOLO_CLASS_NAME:
+                continue
+
+            cf = float(box.conf[0])
+            x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
+
+            # 映射回原图
+            ox1 = x_offset + float(x1) / scale
+            oy1 = y_offset + float(y1) / scale
+            ox2 = x_offset + float(x2) / scale
+            oy2 = y_offset + float(y2) / scale
+
+            w = int(ox2 - ox1)
+            h = int(oy2 - oy1)
+            area = w * h
+
+            if area < min_area:
+                print(f"    [YOLO] 跳过 {tag}（面积{area} < {min_area}，可能是挂钩）")
+                continue
+
+            cx = int((ox1 + ox2) / 2)
+            cy = int(oy1 + 0.50 * (oy2 - oy1))
+
+            det = {
+                "cx": cx,
+                "cy": cy,
+                "w": w,
+                "h": h,
+                "conf": cf,
+                "bbox": [int(ox1), int(oy1), int(ox2), int(oy2)],
+                "source": tag,
+            }
+            results.append(det)
+            print(f"    [YOLO] {cn} conf={cf:.2f} cx={cx} cy={cy} source={tag}")
+
+    return results
+
+
+def _enhanced_detect_aluminum(bgr, conf):
+    """
+    V4.14：增强检测兜底。
+    对多个 ROI 裁剪放大 + 原图增强后推理，提高当前环境下最后一根召回。
+    """
+    if not YOLO_ENHANCED_DETECT:
+        return []
+
+    H, W = bgr.shape[:2]
+    all_dets = []
+
+    # 1. 全图增强再跑一次
+    enhanced_full = _enhance_bgr_for_yolo(bgr)
+    all_dets.extend(
+        _run_yolo_view(
+            enhanced_full,
+            conf=max(0.18, conf - 0.05),
+            min_area=YOLO_ENHANCED_MIN_AREA,
+            x_offset=0,
+            y_offset=0,
+            scale=1.0,
+            tag="enhanced_full",
+        )
+    )
+
+    # 2. ROI 裁剪放大跑
+    for rx1, ry1, rx2, ry2, scale, name in YOLO_ENHANCED_ROIS:
+        x1 = int(max(0, min(W - 1, rx1 * W)))
+        y1 = int(max(0, min(H - 1, ry1 * H)))
+        x2 = int(max(1, min(W, rx2 * W)))
+        y2 = int(max(1, min(H, ry2 * H)))
+
+        if x2 <= x1 + 10 or y2 <= y1 + 10:
+            continue
+
+        crop = bgr[y1:y2, x1:x2]
+        crop = _enhance_bgr_for_yolo(crop)
+
+        if scale != 1.0:
+            crop_infer = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        else:
+            crop_infer = crop
+
+        all_dets.extend(
+            _run_yolo_view(
+                crop_infer,
+                conf=max(0.16, conf - 0.06),
+                min_area=YOLO_ENHANCED_MIN_AREA,
+                x_offset=x1,
+                y_offset=y1,
+                scale=scale,
+                tag=f"roi_{name}",
+            )
+        )
+
+    merged = _dedupe_detections(all_dets)
+    print(f"    [YOLO增强] 增强检测合并后 {len(merged)} 个候选")
+    return merged
+
+
+def detect_aluminum(bgr, conf=None, min_area=None):
+    global _yolo_model
+
+    if conf is None:
+        conf = YOLO_CONFIDENCE
+    if min_area is None:
+        min_area = YOLO_MIN_AREA
+
+    if _yolo_model is None:
+        from ultralytics import YOLO
+        _yolo_model = YOLO(YOLO_MODEL_PATH)
+        dummy = np.zeros((640, 640, 3), dtype=np.uint8)
+        _yolo_model(dummy, verbose=False)
+        print("    [YOLO] 模型已加载并预热")
+
+    results = []
+
+    # 先跑正常原图，避免一开始就引入太多误检。
+    results.extend(
+        _run_yolo_view(
+            bgr,
+            conf=conf,
+            min_area=min_area,
+            x_offset=0,
+            y_offset=0,
+            scale=1.0,
+            tag="full",
+        )
+    )
+
+    results = _dedupe_detections(results)
+
+    # 今日临时策略：
+    # 正常没检测到，或者低阈值搜索时，都启用增强检测。
+    # 这样能救最后一根/边缘/反光导致的漏检。
+    need_enhanced = (len(results) == 0) or (conf <= YOLO_ENHANCED_CONF_TRIGGER)
+
+    if need_enhanced:
+        print("    [YOLO增强] 启用 ROI裁剪/放大/增强 兜底检测")
+        enhanced = _enhanced_detect_aluminum(bgr, conf=conf)
+        results = _dedupe_detections(results + enhanced)
+
+    results.sort(key=lambda d: d["cx"])
+    print(f"    [YOLO] conf阈值={conf:.2f} 共检测到 {len(results)} 根铝型条")
+    dashboard_save_camera_view(bgr, results, label=f"detect conf={conf:.2f}")
+    return results
+
+
+
+def get_valid_depth(cx, cy, camera):
+    """
+    多次采样深度，取有效值中位数。
+    v38 保留原中心采样入口，但内部使用更大的多半径窗口，减少反光/空洞导致的失败。
+    """
+    for _try in range(20):
+        try:
+            di = safe_get_latest_image(camera, DEPTH_CAM, retries=1, sleep_s=0.05, name="head_depth")
+            da = decode_depth(di)
+        except Exception:
+            time.sleep(0.12)
+            continue
+
+        if da is None:
+            time.sleep(0.12)
+            continue
+
+        dh, dw = da.shape
+        values = []
+        for r in DEPTH_PATCH_RADII if ENHANCED_DEPTH_ENABLE else [5]:
+            patch = da[max(0, cy-r):min(dh, cy+r+1), max(0, cx-r):min(dw, cx+r+1)]
+            v = patch[(patch > 0.05) & (patch < 1.2)]
+            if len(v) > 0:
+                values.extend([float(x) for x in v.reshape(-1)])
+
+        if len(values) >= DEPTH_MIN_VALID_PIXELS:
+            d = float(np.median(values))
+            print(f"    [深度] 第{_try+1}次采样成功: {d:.3f}m")
+            return d
+
+        time.sleep(0.12)
+
+    print("    [深度] 20次采样均失败")
+    return None
+
+
+def _det_sample_points(det):
+    """v38：在检测框内部多点采样，不只取中心点。"""
+    try:
+        x1, y1, x2, y2 = [int(v) for v in det.get("bbox", [det["cx"], det["cy"], det["cx"], det["cy"]])]
+        cx, cy = int(det["cx"]), int(det["cy"])
+        w = max(4, x2 - x1)
+        h = max(4, y2 - y1)
+        pts = [
+            (cx, cy),
+            (int(x1 + 0.35 * w), int(y1 + 0.50 * h)),
+            (int(x1 + 0.65 * w), int(y1 + 0.50 * h)),
+            (int(x1 + 0.50 * w), int(y1 + 0.35 * h)),
+            (int(x1 + 0.50 * w), int(y1 + 0.65 * h)),
+            (int(x1 + 0.25 * w), int(y1 + 0.50 * h)),
+            (int(x1 + 0.75 * w), int(y1 + 0.50 * h)),
+        ]
+        # 去重，避免小框重复采样
+        out = []
+        seen = set()
+        for p in pts:
+            if p not in seen:
+                out.append(p)
+                seen.add(p)
+        return out
+    except Exception:
+        return [(int(det["cx"]), int(det["cy"]))]
+
+
+def get_valid_depth_for_det(det, camera, row_hint=None):
+    """
+    v38：检测框多点增强深度采样。
+    row_hint:
+      upper: 优先取 0.50~0.95m 的上排可信深度
+      lower: 优先取 0.70~1.15m 的下排可信深度
+      None : 取 0.05~1.20m 的通用深度
+    """
+    if not ENHANCED_DEPTH_ENABLE:
+        return get_valid_depth(int(det["cx"]), int(det["cy"]), camera)
+
+    points = _det_sample_points(det)
+
+    if row_hint == "upper":
+        dmin, dmax = 0.50, 0.95
+    elif row_hint == "lower":
+        dmin, dmax = 0.70, 1.15
+    else:
+        dmin, dmax = 0.05, 1.20
+
+    all_values = []
+    for attempt in range(DEPTH_MULTI_ATTEMPTS):
+        try:
+            di = safe_get_latest_image(camera, DEPTH_CAM, retries=1, sleep_s=0.05, name="head_depth/enhanced")
+            da = decode_depth(di)
+        except Exception:
+            time.sleep(0.10)
+            continue
+
+        if da is None:
+            time.sleep(0.10)
+            continue
+
+        dh, dw = da.shape
+        values = []
+        for px, py in points:
+            for r in DEPTH_PATCH_RADII:
+                patch = da[max(0, py-r):min(dh, py+r+1), max(0, px-r):min(dw, px+r+1)]
+                v = patch[(patch >= dmin) & (patch <= dmax)]
+                if len(v) > 0:
+                    # 每个小窗口只贡献中位数，避免大窗口像素数量压倒其他采样点
+                    values.append(float(np.median(v)))
+
+        if len(values) >= DEPTH_MIN_VALID_PIXELS:
+            all_values.extend(values)
+            # 两次有数据就可以稳定取中位数，不必等满全部尝试
+            if len(all_values) >= DEPTH_MIN_VALID_PIXELS * 2:
+                d = float(np.median(all_values))
+                print(
+                    f"    [深度增强] 第{attempt+1}次成功: {d:.3f}m "
+                    f"points={len(points)} samples={len(all_values)} hint={row_hint}"
+                )
+                return d
+
+        time.sleep(0.10)
+
+    if all_values:
+        d = float(np.median(all_values))
+        print(f"    [深度增强] 少量有效样本，保守取中位数: {d:.3f}m samples={len(all_values)} hint={row_hint}")
+        return d
+
+    print(f"    [深度增强] 多点采样失败 hint={row_hint}")
+    return None
+
+def compute_base_pos(cx, cy, depth, tf_obj, intr, offset):
+    """
+    像素+深度 -> base_link 坐标。
+    继续沿用 v3 已调通的 head_link3 经验转换。
+    """
+    fx, fy, cx0, cy0 = intr["fx"], intr["fy"], intr["cx"], intr["cy"]
+    c3 = [(cx - cx0) * depth / fx, (cy - cy0) * depth / fy, depth]
+
+    try:
+        t = tf_obj.get_tf_from_base_link("head_link3")
+        qx, qy, qz, qw = t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w
+
+        R = np.array([
+            [1 - 2*(qy**2 + qz**2), 2*(qx*qy - qw*qz),     2*(qx*qz + qw*qy)],
+            [2*(qx*qy + qw*qz),     1 - 2*(qx**2 + qz**2), 2*(qy*qz - qw*qx)],
+            [2*(qx*qz - qw*qy),     2*(qy*qz + qw*qx),     1 - 2*(qx**2 + qy**2)],
+        ])
+
+        br = R @ np.array([c3[2], -c3[0], -c3[1]]) + np.array([
+            t.translation.x,
+            t.translation.y,
+            t.translation.z,
+        ])
+
+    except Exception as e:
+        print(f"    [TF] 变换失败: {e}")
+        return None
+
+    return [br[i] + offset[i] for i in range(3)]
+
+
+def visualize_detections(bgr, detections, save_path=None):
+    vis = bgr.copy()
+
+    for i, det in enumerate(detections):
+        x1, y1, x2, y2 = det["bbox"]
+        cx, cy = det["cx"], det["cy"]
+
+        cv2.rectangle(vis, (x1, y1), (x2, y2), (0, 255, 100), 2)
+        cv2.circle(vis, (cx, cy), 6, (0, 0, 255), -1)
+        cv2.putText(
+            vis,
+            f"#{i} {det['conf']:.2f}",
+            (x1, y1 - 8),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.55,
+            (0, 255, 100),
+            2,
+        )
+
+    if save_path:
+        cv2.imwrite(save_path, vis)
+
+    return vis
+
+
+
+def safe_get_latest_image(camera, cam_type, timeout=CAM_TIMEOUT, retries=5, sleep_s=0.20, name="camera"):
+    """
+    GDK 相机偶发 LatestImage failed / Frame is null 时不要让主流程直接崩。
+    连续重试，全部失败才返回 None。
+    """
+    last_err = None
+    for i in range(retries):
+        try:
+            img = camera.get_latest_image(cam_type, timeout)
+            if img is not None and getattr(img, "data", None) is not None and len(img.data) > 0:
+                return img
+            last_err = "image is None or empty"
+        except Exception as e:
+            last_err = e
+            print(f"    [相机] {name} 取图失败 {i+1}/{retries}: {e}")
+        time.sleep(sleep_s)
+
+    print(f"    [相机] {name} 连续取图失败，最后错误: {last_err}")
+    return None
+
+
+def flush_camera_frames(camera, n=3, sleep_s=0.08):
+    """丢弃旧帧，避免拿到头部上一个角度的缓存画面；取图失败只记录，不中断。"""
+    for _ in range(n):
+        safe_get_latest_image(camera, COLOR_CAM, retries=1, sleep_s=0.01, name="head_color/flush")
+        safe_get_latest_image(camera, DEPTH_CAM, retries=1, sleep_s=0.01, name="head_depth/flush")
+        time.sleep(sleep_s)
+
+def refine_target_by_vision(camera, tf_obj, intr, offset, old_bp):
+    """
+    二次视觉修正：
+    手臂慢速接近前，再拍一张图，重新识别铝型条，
+    选择离旧目标最近的一根，重新计算 base_link 坐标。
+    """
+    print("    [视觉修正] 重新看一次料架位置...")
+
+    try:
+        flush_camera_frames(camera, n=3, sleep_s=0.08)
+
+        img = safe_get_latest_image(camera, COLOR_CAM, retries=5, sleep_s=0.20, name="head_color/refine")
+        bgr = decode_color(img)
+
+        if bgr is None:
+            print("    [视觉修正] 取图失败，沿用旧坐标")
+            return None
+
+        detections = detect_aluminum(bgr)
+
+        os.makedirs(SAVE_DIR, exist_ok=True)
+        save_path = f"{SAVE_DIR}/refine_{int(time.time())}.jpg"
+        visualize_detections(bgr, detections, save_path)
+
+        if not detections:
+            print("    [视觉修正] 没检测到铝型条，沿用旧坐标")
+            return None
+
+        best = None
+        best_score = 999.0
+
+        for det in detections:
+            d = get_valid_depth(det["cx"], det["cy"], camera)
+            if d is None:
+                continue
+
+            bp = compute_base_pos(det["cx"], det["cy"], d, tf_obj, intr, offset)
+            if bp is None:
+                continue
+
+            bx2, by2, bz2 = bp
+
+            if bx2 > SAFE_X_MAX or bx2 < SAFE_X_MIN or bz2 < SAFE_Z_MIN or bz2 > SAFE_Z_MAX:
+                continue
+
+            dx = abs(bx2 - old_bp[0])
+            dy = abs(by2 - old_bp[1])
+            dz = abs(bz2 - old_bp[2])
+
+            old_upper = old_bp[2] > 1.0
+            new_upper = bz2 > 1.0
+            row_penalty = 0.0 if old_upper == new_upper else 0.30
+
+            score = dx + dy * 2.0 + dz * 1.5 + row_penalty
+
+            if score < best_score:
+                best_score = score
+                best = (bp, d, det)
+
+        if best is None:
+            print("    [视觉修正] 没有合适目标，沿用旧坐标")
+            return None
+
+        bp2, d2, det2 = best
+        print(f"    [视觉修正] 新坐标=({bp2[0]:.3f},{bp2[1]:.3f},{bp2[2]:.3f}) 深度={d2:.3f}")
+        return best
+
+    except Exception as e:
+        print(f"    [视觉修正] 异常: {e}，沿用旧坐标")
+        return None
+
+
+
+def choose_valid_upper_target_after_straight(detections, camera, tf_obj, intr, offset):
+    """
+    直腰后选择上排目标：
+      - 不再直接取最左侧/第一个框
+      - 对所有上排候选逐个采深度、算 base_link
+      - 跳过 depth 过小(挂钩/反光/边缘) 或坐标不合理的候选
+      - 优先选择真实可抓的上排铝型条
+
+    现场日志中 cx=199/200 深度约0.34m，是假边缘；
+    cx=258/259 深度约0.68m，才是真上排目标。
+    """
+    if not detections:
+        return None
+
+    candidates = []
+    # 先只保留上排像素候选；按置信度优先，不再按最左侧优先
+    upper = [d for d in detections if d.get("cy", 999) < 180]
+    upper.sort(key=lambda d: float(d.get("conf", 0.0)), reverse=True)
+
+    for det in upper:
+        cx, cy = int(det["cx"]), int(det["cy"])
+        d = get_valid_depth(cx, cy, camera)
+        if d is None:
+            print(f"  上排候选 像素({cx},{cy}) 深度采样失败，试下一个")
+            continue
+
+        # 上排真实铝型条通常在0.55~0.90m左右；0.34m这种多半是挂钩/边缘/反光
+        if d < 0.50:
+            print(f"  上排候选 像素({cx},{cy}) depth={d:.3f}m 过小，疑似边缘/挂钩/反光，跳过")
+            continue
+
+        bp = compute_base_pos(cx, cy, d, tf_obj, intr, offset)
+        if bp is None:
+            print(f"  上排候选 像素({cx},{cy}) TF计算失败，试下一个")
+            continue
+
+        bx, by, bz = bp
+        if bx < SAFE_X_MIN or bx > SAFE_X_MAX or bz < 1.00 or bz > SAFE_Z_MAX:
+            print(
+                f"  上排候选 像素({cx},{cy}) base=({bx:.3f},{by:.3f},{bz:.3f}) "
+                f"不在上排安全范围，跳过"
+            )
+            continue
+
+        candidates.append((det, d, bp))
+
+    if not candidates:
+        print("  直腰后没有有效上排候选")
+        return None
+
+    # 优先抓左侧可达目标；如果想优先置信度，可改为按 conf
+    candidates.sort(key=lambda x: x[0]["cx"])
+    det, d, bp = candidates[0]
+    print(
+        f"  [上排目标筛选] 选择有效目标: conf={det['conf']:.2f} "
+        f"像素({det['cx']},{det['cy']}) depth={d:.3f} "
+        f"base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f})"
+    )
+    return det, d, bp
+
+def scan_detect_multi_angle(robot, camera, pick_count, scan_heads, conf, tag):
+    """
+    多角度扫描检测。
+    返回: (detections, bgr, active_head)
+    找到后保持当前头部角度，不回 HEAD_DOWN，保证像素和 TF 姿态一致。
+    """
+    for hi, hp in enumerate(scan_heads):
+        print(f"    [{tag}] 头部角度 {hi+1}/{len(scan_heads)}: {hp} conf={conf:.2f}")
+        robot.move_head_joint(hp, HEAD_VEL)
+        time.sleep(1.0)
+
+        flush_camera_frames(camera, n=4, sleep_s=0.08)
+
+        img = safe_get_latest_image(camera, COLOR_CAM, retries=5, sleep_s=0.20, name=f"head_color/{tag}")
+        bgr = decode_color(img)
+        if bgr is None:
+            print(f"    [{tag}] 取图失败")
+            continue
+
+        detections = detect_aluminum(bgr, conf=conf, min_area=YOLO_MIN_AREA)
+        save_path = f"{SAVE_DIR}/{tag}_{pick_count+1}_{hi}_{int(time.time())}.jpg"
+        visualize_detections(bgr, detections, save_path)
+
+        if detections:
+            print(f"    [{tag}] 找到 {len(detections)} 根，保持当前头部角度用于坐标计算: {hp}")
+            return detections, bgr, hp[:]
+
+    return [], None, None
+
+
+
+# ════════════════════════════════════════
+#  主流程
+# ════════════════════════════════════════
+
+def _assign_arm_with_deadzone(by):
+    """
+    普通左右手分配。
+    中线区域返回 None，但 v18 不会丢弃目标，会进入中线抓取模式。
+    """
+    if by <= -HAND_Y_DEAD_ZONE:
+        return "right"
+    if by >= HAND_Y_DEAD_ZONE:
+        return "left"
+    return None
+
+
+def _preferred_arm_for_center(by):
+    """中线目标优先手：Y>=0 先左手，Y<0 先右手。"""
+    return "left" if by >= 0 else "right"
+
+
+def _other_arm(arm):
+    return "right" if arm == "left" else "left"
+
+
+def _is_target_blocked(det, round_idx):
+    key = _target_key_from_det(det)
+    blocks = getattr(run, "_blocked_targets", {})
+    until = int(blocks.get(key, -1))
+    if round_idx <= until:
+        print(f"  [目标跳过] 像素({det.get('cx')},{det.get('cy')}) key={key} 临时跳过到第{until}轮")
+        return True
+    return False
+
+
+def _pixel_dist_det(det_a, det_b):
+    try:
+        ax, ay = float(det_a.get("cx", 9999)), float(det_a.get("cy", 9999))
+        bx, by = float(det_b.get("cx", -9999)), float(det_b.get("cy", -9999))
+        return ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
+    except Exception:
+        return 99999.0
+
+
+def _base_dist(bp_a, bp_b):
+    try:
+        return (
+            (float(bp_a[0]) - float(bp_b[0])) ** 2
+            + (float(bp_a[1]) - float(bp_b[1])) ** 2
+            + (float(bp_a[2]) - float(bp_b[2])) ** 2
+        ) ** 0.5
+    except Exception:
+        return 99999.0
+
+
+def _cleanup_done_targets(round_idx):
+    done = []
+    for item in list(getattr(run, "_done_targets", [])):
+        try:
+            if int(item.get("until_round", -1)) >= int(round_idx):
+                done.append(item)
+        except Exception:
+            pass
+    run._done_targets = done
+
+
+def _target_done_match_info(det, bp, round_idx):
+    """
+    返回与 done_targets 的最近匹配信息。
+    None 表示没有命中冷却区。
+    """
+    _cleanup_done_targets(round_idx)
+    best = None
+    for item in list(getattr(run, "_done_targets", [])):
+        old_det = item.get("det", {})
+        old_bp = item.get("bp", None)
+        p_dist = _pixel_dist_det(det, old_det)
+        b_dist = _base_dist(bp, old_bp) if old_bp is not None else 99999.0
+        hit = p_dist <= DONE_PIXEL_RADIUS or b_dist <= DONE_BASE_RADIUS
+        if hit:
+            info = {
+                "item": item,
+                "pixel_dist": p_dist,
+                "base_dist": b_dist,
+                "until_round": item.get("until_round"),
+                "status": item.get("status"),
+            }
+            if best is None or min(p_dist / max(1, DONE_PIXEL_RADIUS), b_dist / max(1e-6, DONE_BASE_RADIUS)) < min(
+                best["pixel_dist"] / max(1, DONE_PIXEL_RADIUS),
+                best["base_dist"] / max(1e-6, DONE_BASE_RADIUS),
+            ):
+                best = info
+    return best
+
+
+def _is_target_done(det, bp, round_idx, allow_last_chance=False, row_name=None):
+    """
+    v45：success/suspected_success 后的区域冷却。
+    - 半径比 v43/v44 更小，避免相邻料被误挡
+    - 下排允许“距离足够远”的冷却候选破例抓
+    """
+    if allow_last_chance:
+        return False
+
+    info = _target_done_match_info(det, bp, round_idx)
+    if info is None:
+        return False
+
+    p_dist = float(info["pixel_dist"])
+    b_dist = float(info["base_dist"])
+
+    if row_name == "下排":
+        # v45：下排密集排布，相邻料距离可能只有 3~6cm。
+        # 若距离已经超过更小的破例阈值，说明更像旁边另一根，不应被冷却挡掉。
+        if p_dist >= DONE_LOWER_OVERRIDE_PIXEL_RADIUS and b_dist >= DONE_LOWER_OVERRIDE_BASE_RADIUS:
+            run._done_override_count = int(getattr(run, "_done_override_count", 0)) + 1
+            print(
+                f"  [已处理冷却-破例] 下排候选距已处理区较远，允许抓取: "
+                f"pixel_dist={p_dist:.1f}px base_dist={b_dist*100:.1f}cm "
+                f"原status={info.get('status')}"
+            )
+            return False
+
+    run._done_skip_count = int(getattr(run, "_done_skip_count", 0)) + 1
+    if row_name == "下排":
+        run._lower_done_blocked_count = int(getattr(run, "_lower_done_blocked_count", 0)) + 1
+        run._last_lower_done_blocked_round = int(round_idx)
+
+    print(
+        f"  [已处理冷却] 跳过疑似已处理目标: "
+        f"pixel_dist={p_dist:.1f}px base_dist={b_dist*100:.1f}cm "
+        f"冷却到第{info.get('until_round')}轮 status={info.get('status')}"
+    )
+    return True
+
+
+def _mark_done_target(det, bp, round_idx, status):
+    try:
+        item = {
+            "det": dict(det) if det is not None else {},
+            "bp": list(bp) if bp is not None else None,
+            "until_round": int(round_idx) + DONE_SKIP_ROUNDS,
+            "status": status,
+        }
+        run._done_targets.append(item)
+        print(
+            f"  [已处理冷却] 记录目标 pixel=({item['det'].get('cx')},{item['det'].get('cy')}) "
+            f"base={tuple(round(float(x), 3) for x in item['bp']) if item['bp'] else None} "
+            f"status={status} 冷却到第{item['until_round']}轮"
+        )
+    except Exception as e:
+        print(f"  [已处理冷却] 记录失败: {e}")
+
+
+def _score_lower_candidate(det, depth, bp):
+    bx, by, bz = bp
+    conf = float(det.get("conf", 0.0))
+    cy = float(det.get("cy", 0.0))
+
+    score = conf * 100.0
+
+    if cy >= LOWER_MIN_CY_GOOD:
+        score += 40.0
+    else:
+        score -= 45.0
+
+    if LOWER_MIN_DEPTH_GOOD <= depth <= LOWER_MAX_DEPTH_GOOD:
+        score += 35.0
+    else:
+        score -= 55.0
+
+    if bz <= LOWER_MAX_Z_GOOD:
+        score += 35.0
+    else:
+        score -= 60.0
+
+    if abs(by) >= HAND_Y_DEAD_ZONE:
+        score += 30.0
+    else:
+        score -= 80.0
+
+    if conf < LOWER_MIN_CONF_GOOD:
+        score -= 45.0
+
+    return score
+
+
+def choose_best_lower_target(detections, camera, tf_obj, intr, round_idx, ignore_blocked=False):
+    """
+    v25 下排目标选择：
+    - 普通下排和中线下排统一进入候选池，不再“普通永远优先”
+    - depth / baseX / baseZ 明显异常的下排候选直接跳过
+    - 选择综合分最高的可信下排目标
+    返回: det, depth, bp, arm, mode
+    """
+    lower = [d for d in detections if d.get("cy", 0) >= 150]
+    if not lower:
+        return None
+
+    candidates = []
+
+    for det in lower:
+        if (not ignore_blocked) and _is_target_blocked(det, round_idx):
+            continue
+
+        cx, cy = int(det["cx"]), int(det["cy"])
+        depth = get_valid_depth_for_det(det, camera, row_hint="lower")
+        if depth is None:
+            print(f"  [下排筛选] 像素({cx},{cy}) 深度失败，跳过")
+            continue
+
+        bp = compute_base_pos(cx, cy, depth, tf_obj, intr, CALIBRATION_OFFSET_L)
+        if bp is None:
+            print(f"  [下排筛选] 像素({cx},{cy}) TF失败，跳过")
+            continue
+
+        bx, by, bz = bp
+
+        # v25：下排可信过滤，避免选到 depth≈0.52 / X≈0.43 这种假近点。
+        if not (LOWER_DEPTH_TRUST_MIN <= depth <= LOWER_DEPTH_TRUST_MAX):
+            print(
+                f"  [下排筛选] 像素({cx},{cy}) depth={depth:.3f} "
+                f"超出可信范围[{LOWER_DEPTH_TRUST_MIN:.2f},{LOWER_DEPTH_TRUST_MAX:.2f}]，跳过"
+            )
+            continue
+
+        if not (LOWER_X_TRUST_MIN <= bx <= LOWER_X_TRUST_MAX and LOWER_Z_TRUST_MIN <= bz <= LOWER_Z_TRUST_MAX):
+            print(
+                f"  [下排筛选] 像素({cx},{cy}) base=({bx:.3f},{by:.3f},{bz:.3f}) "
+                f"超出下排可信范围，跳过"
+            )
+            continue
+
+        if not (SAFE_X_MIN < bx < SAFE_X_MAX and SAFE_Z_MIN < bz < SAFE_Z_MAX):
+            print(f"  [下排筛选] 像素({cx},{cy}) base=({bx:.3f},{by:.3f},{bz:.3f}) 安全范围外，跳过")
+            continue
+
+        if _is_target_done(det, bp, round_idx, row_name="下排"):
+            continue
+
+        # v42：工业Y边界。极边缘目标不能直接硬抓，避免把运动控制拖入异常。
+        if abs(by) > SAFE_Y_ABS_MAX_HARD:
+            print(
+                f"  [下排边缘保护] baseY={by:.3f} 超过硬边界 ±{SAFE_Y_ABS_MAX_HARD:.2f}，"
+                f"不执行抓取，请人工/底盘调整后处理"
+            )
+            continue
+        if abs(by) > SAFE_Y_ABS_MAX_NORMAL:
+            print(
+                f"  [下排边缘保护] baseY={by:.3f} 超过普通工业边界 ±{SAFE_Y_ABS_MAX_NORMAL:.2f}，"
+                f"本轮跳过，避免极限姿态抓取"
+            )
+            continue
+
+        arm = _assign_arm_with_deadzone(by)
+        if arm is None:
+            # v42：下排中线按 Y 符号和实测可达性动态分手。
+            # 现场日志显示 Y≈-0.12 时左手横向对齐 20cm+，右手横向对齐约6cm，因此偏右中线交给右手。
+            if by < LOWER_CENTER_RIGHT_Y_TH:
+                arm = "right"
+                print(f"  [下排分手] 中线偏右 Y={by:.3f}，优先右手，减少大跨度横移")
+            else:
+                arm = "left"
+                print(f"  [下排分手] 中线偏左/居中 Y={by:.3f}，优先左手")
+            mode = "center"
+        else:
+            mode = "normal"
+
+        # v42：轻微右侧近中线，如果超过阈值也改右手；否则保持左手。
+        if arm == "right" and -0.18 < by < 0.0:
+            if by < LOWER_CENTER_RIGHT_Y_TH:
+                print(f"  [下排分手] Y={by:.3f} 右侧近中线，保持右手，避免左手横向大跨距")
+                mode = "center"
+            else:
+                print(f"  [下排分手] Y={by:.3f} 轻微右侧但接近中心，改用左手")
+                arm = "left"
+                mode = "center"
+
+        # 可信评分：置信度 + 可达性 + 深度/X/Z合理性
+        score = float(det.get("conf", 0.0)) * 100.0
+        score += min(abs(by), 0.25) * 20.0
+        score -= abs(depth - 0.90) * 55.0
+        score -= abs(bx - 0.78) * 45.0
+        score -= abs(bz - 0.84) * 35.0
+
+        # 中线不是坏目标，不能永远排在普通后；但普通略加分
+        if mode == "normal":
+            score += 6.0
+        else:
+            score += 3.0
+
+        candidates.append((score, det, depth, bp, arm, mode))
+
+        print(
+            f"  [下排候选] {'中线' if mode == 'center' else '普通'} "
+            f"conf={det['conf']:.2f} 像素({cx},{cy}) depth={depth:.3f} "
+            f"base=({bx:.3f},{by:.3f},{bz:.3f}) arm={arm} score={score:.1f}"
+        )
+
+    if not candidates:
+        print("  [下排筛选] 没有可信下排候选")
+        return None
+
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    score, det, depth, bp, arm, mode = candidates[0]
+
+    print(
+        f"  [下排筛选] 选择{'中线' if mode == 'center' else '普通'}下排: "
+        f"conf={det['conf']:.2f} 像素({det['cx']},{det['cy']}) "
+        f"depth={depth:.3f} base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f}) "
+        f"arm={arm} score={score:.1f}"
+    )
+    return det, depth, bp, arm, mode
+
+
+def choose_best_upper_target(detections, camera, tf_obj, intr, round_idx):
+    """
+    v18 上排目标选择：
+    - 普通上排优先
+    - 中线上排不再跳过：普通上排没有时必须尝试中线上排
+    返回: det, depth, bp, arm, mode
+    """
+    upper = [d for d in detections if d.get("cy", 999) < 180]
+    upper.sort(key=lambda d: float(d.get("conf", 0.0)), reverse=True)
+
+    normal_candidates = []
+    center_candidates = []
+
+    for det in upper:
+        if _is_target_blocked(det, round_idx):
+            continue
+
+        cx, cy = int(det["cx"]), int(det["cy"])
+        depth = get_valid_depth_for_det(det, camera, row_hint="upper")
+        if depth is None:
+            print(f"  [上排筛选] 像素({cx},{cy}) 深度失败，试下一个")
+            continue
+
+        if depth < 0.50:
+            print(f"  [上排筛选] 像素({cx},{cy}) depth={depth:.3f}m 过小，疑似挂钩/反光，试下一个")
+            continue
+
+        bp = compute_base_pos(cx, cy, depth, tf_obj, intr, CALIBRATION_OFFSET_L)
+        if bp is None:
+            print(f"  [上排筛选] 像素({cx},{cy}) TF失败，试下一个")
+            continue
+
+        bx, by, bz = bp
+
+        if not (SAFE_X_MIN < bx < SAFE_X_MAX and 1.00 < bz < SAFE_Z_MAX):
+            print(f"  [上排筛选] 像素({cx},{cy}) base=({bx:.3f},{by:.3f},{bz:.3f}) 不像上排，跳过")
+            continue
+
+        if _is_target_done(det, bp, round_idx, row_name="上排"):
+            continue
+
+        arm = _assign_arm_with_deadzone(by)
+        score = float(det.get("conf", 0.0)) * 100.0 + abs(by) * 50.0
+        # v24：上排候选增加 depth/X 合理性评分，避免 depth太近、X太靠后的候选抢目标。
+        score -= abs(depth - UPPER_SCORE_IDEAL_DEPTH) * 60.0
+        score -= abs(bx - UPPER_SCORE_IDEAL_X) * 45.0
+        if depth < 0.60:
+            score -= 15.0
+        if bx < 0.56:
+            score -= 10.0
+
+        if arm is None:
+            pref = _preferred_arm_for_center(by)
+            center_candidates.append((score + 50.0, det, depth, bp, pref))
+            print(
+                f"  [上排中线] conf={det['conf']:.2f} 像素({cx},{cy}) "
+                f"depth={depth:.3f} base=({bx:.3f},{by:.3f},{bz:.3f}) "
+                f"优先{pref}手 score={score+50.0:.1f}"
+            )
+            continue
+
+        normal_candidates.append((score, det, depth, bp, arm))
+        print(
+            f"  [上排筛选] conf={det['conf']:.2f} 像素({cx},{cy}) "
+            f"depth={depth:.3f} base=({bx:.3f},{by:.3f},{bz:.3f}) arm={arm} score={score:.1f}"
+        )
+
+    if normal_candidates:
+        normal_candidates.sort(key=lambda x: x[0], reverse=True)
+        score, det, depth, bp, arm = normal_candidates[0]
+        print(
+            f"  [上排筛选] 选择普通上排: conf={det['conf']:.2f} 像素({det['cx']},{det['cy']}) "
+            f"depth={depth:.3f} base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f}) arm={arm} score={score:.1f}"
+        )
+        return det, depth, bp, arm, "normal"
+
+    if center_candidates:
+        center_candidates.sort(key=lambda x: x[0], reverse=True)
+        score, det, depth, bp, arm = center_candidates[0]
+        print(
+            f"  [上排中线] 没有普通上排，选择中线上排: conf={det['conf']:.2f} "
+            f"像素({det['cx']},{det['cy']}) depth={depth:.3f} "
+            f"base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f}) 优先{arm}手 score={score:.1f}"
+        )
+        return det, depth, bp, arm, "center"
+
+    print("  [上排筛选] 没有有效上排候选")
+    return None
+
+
+
+
+
+def _scan_candidate_is_edge(det):
+    try:
+        cx = int(det.get("cx", 0))
+        return cx <= LAST_SEARCH_EDGE_X_MARGIN or cx >= (640 - LAST_SEARCH_EDGE_X_MARGIN)
+    except Exception:
+        return False
+
+
+def _has_consistent_scan_support(pool, chosen_bp, chosen_row):
+    support = 0
+    for c in pool:
+        try:
+            _, _, _, bp2, _, _, row2, _ = c
+            if row2 != chosen_row:
+                continue
+            if _base_dist(chosen_bp, bp2) <= LAST_SEARCH_BASE_SIM_THRESH:
+                support += 1
+        except Exception:
+            pass
+    return support >= LAST_SEARCH_ALLOW_IF_POOL_GE
+
+
+def _scan_candidate_score(det, depth, bp, row_name, mode):
+    """v23 扫描候选评分：稳定/合理优先，避免远点/异常深度抢目标。"""
+    bx, by, bz = bp
+    conf = float(det.get("conf", 0.0))
+    score = conf * 100.0
+
+    if mode == "normal":
+        score += 10.0
+
+    if row_name == "上排":
+        score -= abs(depth - 0.70) * 80.0
+        score -= max(0.0, bx - 0.72) * 120.0
+        score -= abs(bz - 1.24) * 45.0
+    else:
+        score -= abs(depth - 0.92) * 45.0
+        score -= abs(bz - 0.85) * 35.0
+
+    score += min(abs(by), 0.25) * 15.0
+    return score
+
+
+def _classify_scan_candidate_by_base(det, depth, bp, prefer_upper=False):
+    """
+    v23：扫描候选按 base_link 坐标分类，不再用像素 cy 判上下排。
+    返回 (row_name, arm, mode, score) 或 None。
+    """
+    bx, by, bz = bp
+
+    if bz > 1.0:
+        row_name = "上排"
+        if not (SCAN_UPPER_DEPTH_MIN <= depth <= SCAN_UPPER_DEPTH_MAX):
+            print(f"  [扫描筛选] 上排候选 depth={depth:.3f} 超出可信范围 [{SCAN_UPPER_DEPTH_MIN:.2f},{SCAN_UPPER_DEPTH_MAX:.2f}]，跳过")
+            return None
+        if not (SCAN_UPPER_X_MIN <= bx <= SCAN_UPPER_X_MAX and SCAN_UPPER_Z_MIN <= bz <= SCAN_UPPER_Z_MAX):
+            print(f"  [扫描筛选] 上排候选 base=({bx:.3f},{by:.3f},{bz:.3f}) 超出可信范围，跳过")
+            return None
+    else:
+        row_name = "下排"
+        if prefer_upper:
+            print(f"  [扫描筛选] prefer_upper=True，忽略下排候选 base=({bx:.3f},{by:.3f},{bz:.3f})")
+            return None
+        if not (SCAN_LOWER_DEPTH_MIN <= depth <= SCAN_LOWER_DEPTH_MAX):
+            print(f"  [扫描筛选] 下排候选 depth={depth:.3f} 超出可信范围 [{SCAN_LOWER_DEPTH_MIN:.2f},{SCAN_LOWER_DEPTH_MAX:.2f}]，跳过")
+            return None
+        if not (SCAN_LOWER_X_MIN <= bx <= SCAN_LOWER_X_MAX and SCAN_LOWER_Z_MIN <= bz <= SCAN_LOWER_Z_MAX):
+            print(f"  [扫描筛选] 下排候选 base=({bx:.3f},{by:.3f},{bz:.3f}) 超出可信范围，跳过")
+            return None
+
+    arm = _assign_arm_with_deadzone(by)
+    if arm is None:
+        arm = _preferred_arm_for_center(by)
+        mode = "center"
+    else:
+        mode = "normal"
+
+    score = _scan_candidate_score(det, depth, bp, row_name, mode)
+    return row_name, arm, mode, score
+
+
+def scan_head_for_best_target(robot, camera, tf_obj, intr, round_idx, prefer_upper=False):
+    """
+    v23 头部多角度复查：
+      - 按当前头部角度立刻取深度/TF，得到 base_link
+      - 按 base Z 分类上/下排，禁止用 cy 判上下排
+      - prefer_upper=True 时只返回上排目标
+      - 过滤 depth/X/Z 异常候选，避免选到 depth≈0.99、X≈0.90 的远点
+      - 返回 det, depth, bp, arm, mode, row_name
+    """
+    if not ENABLE_HEAD_MULTI_SCAN:
+        return None
+
+    print("  [多角度复查] 启动头部小范围扫描，按base坐标筛选可信目标")
+
+    candidates = []
+
+    for i, pose in enumerate(SCAN_HEAD_POSES, 1):
+        try:
+            print(f"    [多角度复查] 头部角度 {i}/{len(SCAN_HEAD_POSES)}: {pose}")
+            robot.move_head_joint(pose, HEAD_VEL)
+            time.sleep(SCAN_HEAD_WAIT)
+
+            img = safe_get_latest_image(camera, COLOR_CAM, CAM_TIMEOUT, name=f"head_scan_{i}")
+            bgr = decode_color(img)
+            dets = detect_aluminum(bgr)
+
+            if not dets:
+                print("    [多角度复查] 当前角度未检测到候选")
+                continue
+
+            dets = sorted(dets, key=lambda d: float(d.get("conf", 0.0)), reverse=True)[:SCAN_MAX_EXTRA_TARGETS]
+            print(f"    [多角度复查] 当前角度候选 {len(dets)} 个，逐个做深度/TF可信筛选")
+
+            for det in dets:
+                key = _target_key_from_det(det)
+                if _is_target_blocked(det, round_idx):
+                    if prefer_upper or bool(getattr(run, "_upper_only_mode", False)):
+                        print(f"  [多角度复查] key={key} 虽在临时跳过表，但当前为清理阶段，仍尝试评估")
+                    else:
+                        continue
+
+                cx, cy = int(det["cx"]), int(det["cy"])
+                depth = get_valid_depth_for_det(det, camera, row_hint="upper" if prefer_upper else None)
+                if depth is None:
+                    print(f"  [扫描筛选] 像素({cx},{cy}) 深度失败，跳过")
+                    continue
+
+                bp = compute_base_pos(cx, cy, depth, tf_obj, intr, CALIBRATION_OFFSET_L)
+                if bp is None:
+                    print(f"  [扫描筛选] 像素({cx},{cy}) TF失败，跳过")
+                    continue
+
+                cls = _classify_scan_candidate_by_base(det, depth, bp, prefer_upper=prefer_upper)
+                if cls is None:
+                    continue
+
+                row_name, arm, mode, score = cls
+                bx, by, bz = bp
+                if _is_target_done(det, bp, round_idx, row_name=row_name):
+                    continue
+                candidates.append((score, det, depth, bp, arm, mode, row_name, i))
+
+                print(
+                    f"  [扫描候选] {row_name} {'中线' if mode == 'center' else '普通'} "
+                    f"conf={det['conf']:.2f} 像素({cx},{cy}) depth={depth:.3f} "
+                    f"base=({bx:.3f},{by:.3f},{bz:.3f}) arm={arm} score={score:.1f}"
+                )
+
+            # v39：工业节拍早停。
+            # 扫描至少完成前3个角度后，如果已经有足够高分可信候选，就不再扫满7个角度。
+            if SCAN_EARLY_STOP_ENABLE and i >= SCAN_EARLY_STOP_MIN_ANGLE and candidates:
+                if prefer_upper or bool(getattr(run, "_upper_only_mode", False)):
+                    early_pool = [c for c in candidates if c[6] == "上排"]
+                else:
+                    lower_pool = [c for c in candidates if c[6] == "下排"]
+                    early_pool = lower_pool if lower_pool else [c for c in candidates if c[6] == "上排"]
+
+                if early_pool:
+                    best_score = max(c[0] for c in early_pool)
+                    if len(early_pool) >= SCAN_EARLY_STOP_MIN_CANDIDATES and best_score >= SCAN_EARLY_STOP_MIN_SCORE:
+                        print(
+                            f"  [多角度复查] 已有{len(early_pool)}个可信候选，"
+                            f"最高分{best_score:.1f}，提前结束扫描提升节拍"
+                        )
+                        break
+
+        except Exception as e:
+            print(f"    [多角度复查] 当前角度异常，继续下一个: {e}")
+
+    if not candidates:
+        print("  [多角度复查] 所有角度都没有找到可信目标")
+        return None
+
+    if prefer_upper or bool(getattr(run, "_upper_only_mode", False)):
+        pool = [c for c in candidates if c[6] == "上排"]
+    else:
+        lower_pool = [c for c in candidates if c[6] == "下排"]
+        pool = lower_pool if lower_pool else [c for c in candidates if c[6] == "上排"]
+
+    if not pool:
+        print("  [多角度复查] 有候选但没有符合当前模式的目标")
+        return None
+
+    pool.sort(key=lambda x: x[0], reverse=True)
+    score, det, depth, bp, arm, mode, row_name, angle_idx = pool[0]
+
+    # v44：最后一根/低置信/边缘目标不能盲抓。
+    # 如果置信度低或在图像边缘，必须有多角度一致性支持；否则返回 None 触发清空确认/人工确认。
+    conf = float(det.get("conf", 0.0))
+    risky_last_target = LAST_SEARCH_ENABLE and (
+        conf < LAST_SEARCH_LOW_CONF or _scan_candidate_is_edge(det) or len(pool) <= 1
+    )
+    if risky_last_target:
+        has_support = _has_consistent_scan_support(pool, bp, row_name)
+        if conf < LAST_SEARCH_MIN_ACCEPT_CONF or not has_support:
+            print(
+                f"  [最后一根确认] 候选风险较高，暂不自动抓取: "
+                f"conf={conf:.2f} edge={_scan_candidate_is_edge(det)} "
+                f"support={has_support} pool={len(pool)}，请继续全局复查或人工确认"
+            )
+            return None
+        else:
+            print(
+                f"  [最后一根确认] 低置信/边缘候选通过多角度一致性检查: "
+                f"conf={conf:.2f} pool={len(pool)}"
+            )
+
+    print(
+        f"  [多角度复查] 最终选择{row_name}{'中线' if mode == 'center' else '普通'}目标: "
+        f"angle={angle_idx}/{len(SCAN_HEAD_POSES)} conf={det['conf']:.2f} "
+        f"像素({det['cx']},{det['cy']}) depth={depth:.3f} "
+        f"base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f}) arm={arm} score={score:.1f}"
+    )
+    return det, depth, bp, arm, mode, row_name
+
+
+
+
+def apply_scan_choice_posture(robot, scan_row_name):
+    """
+    v21：扫描结果接管目标后，只接管目标/坐标，不跳过身体姿态。
+    - 扫描到上排：必须先直腰到 UPPER_PICK_BODY_POS，再用扫描时算好的 base 坐标抓
+    - 扫描到下排：保持/回到弯腰抓料姿态，再用扫描时算好的 base 坐标抓
+    """
+    if scan_row_name == "上排":
+        print("  [扫描接管] 扫描目标属于上排：先直腰，不重新检测，直接用扫描base坐标抓取")
+        body_joint_move(
+            robot,
+            UPPER_PICK_BODY_POS,
+            speed=BODY_SPEED_FAST_EMPTY,
+            wait=WAIT_BODY_UPRIGHT,
+            name="扫描上排-直腰",
+            retry=2,
+        )
+    else:
+        print("  [扫描接管] 扫描目标属于下排：保持/回到弯腰姿态，不重新检测，直接用扫描base坐标抓取")
+        body_joint_move(
+            robot,
+            PICK_STANDBY_BODY_POS,
+            speed=BODY_SPEED_FAST_EMPTY,
+            wait=WAIT_BODY_STANDBY,
+            name="扫描下排-弯腰",
+            retry=2,
+        )
+
+
+
+
+def _bbox_area(b):
+    try:
+        x1, y1, x2, y2 = [float(v) for v in b]
+        return max(1.0, (x2 - x1) * (y2 - y1))
+    except Exception:
+        return 1.0
+
+
+def _center_distance_det(a, b):
+    try:
+        ax, ay = float(a.get("cx", -9999)), float(a.get("cy", -9999))
+        bx, by = float(b.get("cx", 9999)), float(b.get("cy", 9999))
+        return ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
+    except Exception:
+        return 99999.0
+
+
+
+
+
+def voice_say(text, level="info", force=False):
+    """
+    v54：语音提醒。优先使用 spd-say/espeak；没有语音工具时只打印日志。
+    异步播放，不阻塞主动作链路。
+    """
+    try:
+        if not bool(getattr(run, "_voice_enable", VOICE_ENABLE_DEFAULT)):
+            print(f"  [语音关闭] {text}")
+            return False
+
+        now = time.time()
+        last_t = float(getattr(run, "_last_voice_ts", 0.0))
+        if (not force) and (now - last_t < VOICE_COOLDOWN_SEC):
+            print(f"  [语音冷却] {text}")
+            return False
+        run._last_voice_ts = now
+
+        print(f"  [语音提醒] {text}")
+
+        import subprocess
+        safe_text = str(text).replace('"', '\\"').replace("`", "")
+        cmd = (
+            f'if command -v spd-say >/dev/null 2>&1; then '
+            f'  spd-say "{safe_text}"; '
+            f'elif command -v espeak >/dev/null 2>&1; then '
+            f'  espeak "{safe_text}"; '
+            f'else '
+            f'  exit 0; '
+            f'fi'
+        )
+        subprocess.Popen(["bash", "-lc", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except Exception as e:
+        print(f"  [语音提醒] 播放失败: {e}")
+        return False
+
+
+def _open_grippers_safe(robot):
+    try:
+        gripper_ctrl(robot, "left", 0.0)
+        time.sleep(0.15)
+    except Exception as e:
+        print(f"  [补料安全] 左夹爪张开失败: {e}")
+    try:
+        gripper_ctrl(robot, "right", 0.0)
+        time.sleep(0.15)
+    except Exception as e:
+        print(f"  [补料安全] 右夹爪张开失败: {e}")
+
+
+def move_to_refill_safe_pose(robot):
+    """
+    v54：补料安全位。
+    只在每轮动作完成后调用，不在抓取动作中途强行打断。
+    """
+    print("  [补料安全] 进入补料安全位：双臂回收、腰部直腰、夹爪张开、头部回正")
+    voice_say("机器人暂停，正在回安全位置，请勿靠近。", force=True)
+
+    try:
+        joint_move(robot, "left", LEFT_RETRACT_POS, speed=JOINT_SPEED_FAST, wait=0.25, name="left补料安全回收", retry=2)
+    except Exception as e:
+        print(f"  [补料安全] 左臂回收异常: {e}")
+
+    try:
+        joint_move(robot, "right", RIGHT_RETRACT_POS, speed=JOINT_SPEED_FAST, wait=0.25, name="right补料安全回收", retry=2)
+    except Exception as e:
+        print(f"  [补料安全] 右臂回收异常: {e}")
+
+    try:
+        body_joint_move(robot, UPRIGHT_BODY_POS, speed=BODY_SPEED_FAST_EMPTY, wait=WAIT_BODY_UPRIGHT, name="补料安全-直腰", retry=2)
+    except Exception as e:
+        print(f"  [补料安全] 腰部直腰异常: {e}")
+
+    _open_grippers_safe(robot)
+
+    try:
+        robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+        time.sleep(0.2)
+    except Exception as e:
+        print(f"  [补料安全] 头部回正异常: {e}")
+
+    print("  [补料安全] 已到安全位，可以补料")
+    dashboard_update(state="paused", step="safe_pose", message="Robot is in safe pose. Operator may refill.", safety_mode="PAUSE_FOR_REFILL", force=True)
+    voice_say("设备已暂停，可以补料。请不要触碰机器人本体。", force=True)
+
+
+def handle_refill_pause_if_needed(robot, camera=None, force=False):
+    """
+    v54：补料安全暂停文件机制。
+      touch /data/robot_test/PAUSE_REFILL   触发补料暂停
+      rm -f /data/robot_test/PAUSE_REFILL   补料完成，倒计时恢复
+    """
+    try:
+        enabled = bool(getattr(run, "_refill_safe_enable", REFILL_SAFE_ENABLE_DEFAULT))
+    except Exception:
+        enabled = REFILL_SAFE_ENABLE_DEFAULT
+
+    if not enabled:
+        return False
+
+    if (not force) and (not os.path.exists(REFILL_PAUSE_FILE)):
+        return False
+
+    run._refill_pause_count = int(getattr(run, "_refill_pause_count", 0)) + 1
+
+    print("\n" + "!" * 60)
+    print("  [补料安全] 检测到补料暂停请求")
+    print(f"  [补料安全] 暂停文件: {REFILL_PAUSE_FILE}")
+    dashboard_update(state="paused", step="refill_safe_pause", flow_step="return", message="Refill pause requested. Robot moving to safe pose.", safety_mode="PAUSE_FOR_REFILL", force=True)
+    print("!" * 60)
+
+    move_to_refill_safe_pose(robot)
+
+    while os.path.exists(REFILL_PAUSE_FILE):
+        print("  [补料安全] 等待补料完成。完成后执行: rm -f " + REFILL_PAUSE_FILE)
+        voice_say("设备暂停中，可以补料。补料完成后请删除暂停文件。")
+        time.sleep(2.0)
+
+    print("  [补料安全] 暂停文件已删除，准备恢复运行")
+    voice_say("补料完成，请离开工作区域，机器人即将恢复运行。", force=True)
+
+    for n in range(int(REFILL_RESUME_COUNTDOWN), 0, -1):
+        print(f"  [补料安全] 恢复倒计时 {n}")
+        voice_say(str(n), force=True)
+        time.sleep(1.0)
+
+    print("  [补料安全] 恢复自动运行")
+    dashboard_update(state="running", step="resume", flow_step="scan", message="Robot resumed automatic operation.", safety_mode="AUTO", force=True)
+    voice_say("机器人恢复自动运行，请注意安全。", force=True)
+
+    try:
+        run._pending_target = None
+        run._upper_posture_checked_this_round = False
+        run._last_return_ok = True
+    except Exception:
+        pass
+
+    return True
+
+
+def save_drop_debug_image(camera, pick_id, row_name, arm, status="after_drop"):
+    """
+    v54：放箱后保存图片，用于判断是否放进箱内/是否偏箱外。
+    """
+    if not DROP_DEBUG_SAVE_IMAGES:
+        return None
+
+    try:
+        os.makedirs(DROP_DEBUG_DIR, exist_ok=True)
+        img = safe_get_latest_image(camera, COLOR_CAM, retries=4, sleep_s=0.12, name="drop_debug")
+        bgr = decode_color(img)
+        if bgr is None:
+            print("  [放箱调试图] 图像无效，未保存")
+            return None
+
+        canvas = bgr.copy()
+        row_label = _row_en(row_name) if "row_name" else _safe_file_part(row_name)
+        arm_label = _arm_en(arm) if "arm" else _safe_file_part(arm)
+
+        label = f"{SCRIPT_VERSION} drop pick={pick_id} row={row_label} arm={arm_label} status={status}"
+        _draw_label(canvas, label, (10, 24), (255, 255, 255), scale=0.55, thickness=1)
+        _draw_label(canvas, "drop debug: check whether part is inside box", (10, 48), (255, 255, 255), scale=0.52, thickness=1)
+
+        fname = f"{SCRIPT_VERSION}_pick{int(pick_id):03d}_{row_label}_{arm_label}_{_safe_file_part(status)}.jpg"
+        path = os.path.join(DROP_DEBUG_DIR, fname)
+        ok = cv2.imwrite(path, canvas, [int(cv2.IMWRITE_JPEG_QUALITY), int(VERIFY_DEBUG_JPEG_QUALITY)])
+        if ok:
+            dashboard_publish_image(path, "latest_drop.jpg")
+            print(f"  [放箱调试图] 已保存: {path}")
+            return path
+        print(f"  [放箱调试图] 保存失败: {path}")
+    except Exception as e:
+        print(f"  [放箱调试图] 保存异常: {e}")
+    return None
+
+
+
+# ════════════════════════════════════════
+#  v55 Dashboard / 大屏展示接口
+# ════════════════════════════════════════
+
+def _dashboard_enabled():
+    try:
+        return bool(getattr(run, "_dashboard_enable", DASHBOARD_ENABLE_DEFAULT))
+    except Exception:
+        return DASHBOARD_ENABLE_DEFAULT
+
+
+def dashboard_init_files():
+    """创建 Dashboard 目录和默认页面。"""
+    if not _dashboard_enabled():
+        return
+    try:
+        os.makedirs(DASHBOARD_DIR, exist_ok=True)
+        html_path = os.path.join(DASHBOARD_DIR, "index.html")
+        if not os.path.exists(html_path):
+            with open(html_path, "w", encoding="utf-8") as f:
+                f.write(DASHBOARD_HTML)
+        dashboard_update(
+            state="initializing",
+            step="system_boot",
+            message="G2 industrial picking dashboard initializing",
+            safety_mode="INIT",
+            force=True,
+        )
+        print(f"  [Dashboard] 页面目录: {DASHBOARD_DIR}")
+        print(f"  [Dashboard] 电视访问: http://机器人IP:{DASHBOARD_PORT}/")
+    except Exception as e:
+        print(f"  [Dashboard] 初始化文件失败: {e}")
+
+
+class _QuietDashboardHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        return
+
+
+def start_dashboard_http_server():
+    """用 Python 标准库启动一个轻量网页服务。"""
+    if not _dashboard_enabled() or not DASHBOARD_START_HTTP_SERVER_DEFAULT:
+        return
+    try:
+        if bool(getattr(run, "_dashboard_server_started", False)):
+            return
+        os.makedirs(DASHBOARD_DIR, exist_ok=True)
+
+        def _serve():
+            try:
+                old_cwd = os.getcwd()
+                os.chdir(DASHBOARD_DIR)
+                class ReuseTCPServer(socketserver.TCPServer):
+                    allow_reuse_address = True
+                with ReuseTCPServer(("", int(DASHBOARD_PORT)), _QuietDashboardHandler) as httpd:
+                    httpd.serve_forever()
+                os.chdir(old_cwd)
+            except Exception as e:
+                print(f"  [Dashboard] HTTP服务异常: {e}")
+
+        t = threading.Thread(target=_serve, daemon=True)
+        t.start()
+        run._dashboard_server_started = True
+        print(f"  [Dashboard] HTTP服务已启动: http://0.0.0.0:{DASHBOARD_PORT}/")
+    except Exception as e:
+        print(f"  [Dashboard] HTTP服务启动失败: {e}")
+
+
+def _atomic_write_text(path, text_data):
+    if DASHBOARD_ATOMIC_WRITE:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text_data)
+        os.replace(tmp, path)
+    else:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text_data)
+
+
+def dashboard_update(**kwargs):
+    """v55：写 status.json 给大屏页面读取。"""
+    if not _dashboard_enabled():
+        return
+    try:
+        os.makedirs(DASHBOARD_DIR, exist_ok=True)
+        old = {}
+        path = os.path.join(DASHBOARD_DIR, DASHBOARD_STATUS_JSON)
+        try:
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    old = json.load(f)
+        except Exception:
+            old = {}
+
+        old.update(kwargs)
+        old["version"] = SCRIPT_VERSION
+        old["updated_at"] = datetime.now().isoformat(timespec="seconds")
+        old.setdefault("state", "unknown")
+        old.setdefault("step", "")
+        old.setdefault("message", "")
+        old.setdefault("safety_mode", "AUTO")
+        old.setdefault("camera_image", "latest_camera.jpg")
+        old.setdefault("verify_image", "latest_verify.jpg")
+        old.setdefault("drop_image", "latest_drop.jpg")
+        old.setdefault("picked", int(getattr(run, "_success_count", 0)) + int(getattr(run, "_suspected_success_count", 0)))
+        old.setdefault("success", int(getattr(run, "_success_count", 0)))
+        old.setdefault("verified", int(getattr(run, "_verified_success_count", 0)))
+        old.setdefault("verified_neighbors", int(getattr(run, "_verified_with_neighbors_count", 0)))
+        old.setdefault("probable", int(getattr(run, "_probable_success_count", 0)))
+        old.setdefault("fail", int(getattr(run, "_fail_count", 0)))
+        try:
+            times = getattr(run, "_cycle_times", [])
+            old["avg_cycle_s"] = round(sum(times) / len(times), 2) if times else 0.0
+        except Exception:
+            old["avg_cycle_s"] = 0.0
+
+        _atomic_write_text(path, json.dumps(old, ensure_ascii=False, indent=2))
+    except Exception as e:
+        print(f"  [Dashboard] status.json 更新失败: {e}")
+
+
+def dashboard_publish_image(src_path, latest_name):
+    """把最新调试图复制成固定文件名，便于电视网页刷新显示。"""
+    if not _dashboard_enabled():
+        return None
+    try:
+        if not src_path or not os.path.exists(src_path):
+            return None
+        os.makedirs(DASHBOARD_DIR, exist_ok=True)
+        dst = os.path.join(DASHBOARD_DIR, latest_name)
+        shutil.copyfile(src_path, dst)
+        return dst
+    except Exception as e:
+        print(f"  [Dashboard] 图片发布失败 {src_path} -> {latest_name}: {e}")
+        return None
+
+
+def dashboard_save_camera_view(bgr, detections=None, label="camera"):
+    """保存最新头部相机画面到 dashboard/latest_camera.jpg。"""
+    if not _dashboard_enabled():
+        return None
+    try:
+        now = time.time()
+        last = float(getattr(run, "_dashboard_last_camera_ts", 0.0))
+        if now - last < DASHBOARD_CAMERA_SAVE_EVERY_SEC:
+            return None
+        run._dashboard_last_camera_ts = now
+
+        if bgr is None:
+            return None
+        os.makedirs(DASHBOARD_DIR, exist_ok=True)
+        canvas = bgr.copy()
+        for d in detections or []:
+            try:
+                _draw_bbox(canvas, d.get("bbox", [0, 0, 0, 0]), (0, 220, 0), label=f"{d.get('conf', 0):.2f}", thickness=2)
+            except Exception:
+                pass
+
+        _draw_label(canvas, f"{SCRIPT_VERSION} live head camera: {label}", (10, 24), (255, 255, 255), scale=0.55, thickness=1)
+        path = os.path.join(DASHBOARD_DIR, "latest_camera.jpg")
+        cv2.imwrite(path, canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+        return path
+    except Exception as e:
+        print(f"  [Dashboard] live相机图保存失败: {e}")
+        return None
+
+
+DASHBOARD_HTML = r"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G2 Industrial Picking Dashboard</title>
+<style>
+:root { --bg:#07111f; --panel:#0d1b2e; --line:#1f3657; --text:#eaf3ff; --muted:#8fa6c5; --accent:#36d399; --warn:#fbbf24; --bad:#fb7185; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:Arial,"Noto Sans SC",sans-serif; overflow:hidden; }
+.header { height:70px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid var(--line); background:#081729; }
+.title { font-size:28px; font-weight:800; letter-spacing:.5px; }
+.subtitle { color:var(--muted); font-size:14px; margin-top:4px; }
+.badge { padding:10px 16px; border-radius:999px; font-weight:800; background:#123a2d; color:#65f0b2; border:1px solid #1d6b50; }
+.badge.pause { background:#3b2f10; color:#ffd166; border-color:#8a6b1a; }
+.badge.fault { background:#3a1220; color:#ff8ba0; border-color:#8a1a34; }
+.grid { display:grid; grid-template-columns: 58% 42%; grid-template-rows: 50vh 35vh 1fr; gap:12px; padding:12px; height:calc(100vh - 70px); }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:14px; min-height:0; box-shadow:0 16px 30px rgba(0,0,0,.25); }
+.panel h2 { margin:0 0 10px; font-size:18px; color:#cfe5ff; }
+.img { width:100%; height:calc(100% - 34px); object-fit:contain; background:#020914; border-radius:12px; border:1px solid #142842; }
+.flow { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0; }
+.step { padding:10px 12px; border-radius:12px; background:#10233b; color:#9fb8d6; border:1px solid #1e3b60; font-weight:700; }
+.step.on { background:#143d2e; color:#7ff0b3; border-color:#20a66d; }
+.kv { display:grid; grid-template-columns: 150px 1fr; gap:8px 12px; font-size:18px; }
+.k { color:var(--muted); }
+.v { font-weight:800; }
+.stats { display:grid; grid-template-columns: repeat(6, 1fr); gap:12px; height:100%; }
+.stat { background:#10233b; border:1px solid #1e3b60; border-radius:16px; padding:14px; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+.stat .num { font-size:32px; font-weight:900; color:#7dd3fc; }
+.stat .lab { color:var(--muted); font-size:13px; margin-top:6px; }
+.message { margin-top:14px; padding:14px; background:#091525; border:1px solid #203958; border-radius:14px; font-size:19px; line-height:1.35; }
+.small { font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <div class="title">G2 Humanoid Robot · Industrial Picking Demo</div>
+    <div class="subtitle">AI Vision · Grasp Planning · Verification · Safety Refill Workflow</div>
+  </div>
+  <div id="safety" class="badge">AUTO</div>
+</div>
+<div class="grid">
+  <div class="panel" style="grid-row:span 2">
+    <h2>Head Camera · AI Detection</h2>
+    <img id="cam" class="img" src="latest_camera.jpg">
+  </div>
+  <div class="panel">
+    <h2>Robot Decision State</h2>
+    <div class="kv">
+      <div class="k">State</div><div class="v" id="state">--</div>
+      <div class="k">Step</div><div class="v" id="step">--</div>
+      <div class="k">Target</div><div class="v" id="target">--</div>
+      <div class="k">Arm</div><div class="v" id="arm">--</div>
+      <div class="k">Verify</div><div class="v" id="verify">--</div>
+      <div class="k">Updated</div><div class="v small" id="updated">--</div>
+    </div>
+    <div class="flow" id="flow"></div>
+    <div class="message" id="message">Waiting for robot status...</div>
+  </div>
+  <div class="panel">
+    <h2>Verification / Drop Debug</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;height:calc(100% - 30px)">
+      <img id="verify_img" class="img" style="height:100%" src="latest_verify.jpg">
+      <img id="drop_img" class="img" style="height:100%" src="latest_drop.jpg">
+    </div>
+  </div>
+  <div class="panel" style="grid-column:span 2">
+    <div class="stats">
+      <div class="stat"><div class="num" id="picked">0</div><div class="lab">Picked</div></div>
+      <div class="stat"><div class="num" id="success">0</div><div class="lab">Success</div></div>
+      <div class="stat"><div class="num" id="verified">0</div><div class="lab">Verified</div></div>
+      <div class="stat"><div class="num" id="neighbors">0</div><div class="lab">With Neighbors</div></div>
+      <div class="stat"><div class="num" id="probable">0</div><div class="lab">Probable</div></div>
+      <div class="stat"><div class="num" id="cycle">0</div><div class="lab">Avg Cycle(s)</div></div>
+    </div>
+  </div>
+</div>
+<script>
+const steps = ["scan","select","depth","plan","grasp","verify","drop","return"];
+function stepLabel(s){ return ({scan:"Scan",select:"Select",depth:"Depth",plan:"Plan",grasp:"Grasp",verify:"Verify",drop:"Drop",return:"Return"})[s]||s; }
+async function refresh(){
+  try{
+    const r = await fetch("status.json?ts="+Date.now());
+    const s = await r.json();
+    document.getElementById("state").textContent = s.state || "--";
+    document.getElementById("step").textContent = s.step || "--";
+    document.getElementById("target").textContent = (s.row||"--") + " / " + (s.target_pixel||"--");
+    document.getElementById("arm").textContent = s.arm || "--";
+    document.getElementById("verify").textContent = s.verify_status || "--";
+    document.getElementById("updated").textContent = s.updated_at || "--";
+    document.getElementById("message").textContent = s.message || "";
+    document.getElementById("picked").textContent = s.picked ?? 0;
+    document.getElementById("success").textContent = s.success ?? 0;
+    document.getElementById("verified").textContent = s.verified ?? 0;
+    document.getElementById("neighbors").textContent = s.verified_neighbors ?? 0;
+    document.getElementById("probable").textContent = s.probable ?? 0;
+    document.getElementById("cycle").textContent = s.avg_cycle_s ?? 0;
+    const badge = document.getElementById("safety");
+    badge.textContent = s.safety_mode || "AUTO";
+    badge.className = "badge" + ((s.safety_mode||"").includes("PAUSE") ? " pause" : ((s.safety_mode||"").includes("FAULT") ? " fault" : ""));
+    const flow = document.getElementById("flow");
+    flow.innerHTML = "";
+    const cur = s.flow_step || s.step || "";
+    steps.forEach(x => {
+      const d = document.createElement("div");
+      d.className = "step" + (cur.includes(x) ? " on" : "");
+      d.textContent = stepLabel(x);
+      flow.appendChild(d);
+    });
+    document.getElementById("cam").src = (s.camera_image||"latest_camera.jpg")+"?ts="+Date.now();
+    document.getElementById("verify_img").src = (s.verify_image||"latest_verify.jpg")+"?ts="+Date.now();
+    document.getElementById("drop_img").src = (s.drop_image||"latest_drop.jpg")+"?ts="+Date.now();
+  }catch(e){}
+}
+setInterval(refresh, 1000);
+refresh();
+</script>
+</body>
+</html>
+"""
+def _row_en(row_name):
+    if row_name == "下排":
+        return "lower"
+    if row_name == "上排":
+        return "upper"
+    return _safe_file_part(row_name)
+
+
+def _arm_en(arm):
+    if arm == "left":
+        return "left"
+    if arm == "right":
+        return "right"
+    return _safe_file_part(arm)
+
+
+def _safe_file_part(s):
+    try:
+        return "".join(c if (str(c).isalnum() or c in "-_") else "_" for c in str(s))[:80]
+    except Exception:
+        return "unknown"
+
+
+def _draw_label(img, text, org, color, scale=0.55, thickness=1):
+    try:
+        x, y = int(org[0]), int(org[1])
+        cv2.putText(img, str(text), (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thickness + 3, cv2.LINE_AA)
+        cv2.putText(img, str(text), (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, thickness, cv2.LINE_AA)
+    except Exception:
+        pass
+
+
+def _draw_bbox(img, bbox, color, label=None, thickness=2):
+    try:
+        x1, y1, x2, y2 = [int(round(float(v))) for v in bbox]
+        h, w = img.shape[:2]
+        x1 = max(0, min(w - 1, x1))
+        x2 = max(0, min(w - 1, x2))
+        y1 = max(0, min(h - 1, y1))
+        y2 = max(0, min(h - 1, y2))
+        cv2.rectangle(img, (x1, y1), (x2, y2), color, thickness)
+        if label:
+            _draw_label(img, label, (x1, max(18, y1 - 6)), color, scale=0.48, thickness=1)
+    except Exception:
+        pass
+
+
+def _save_verify_debug_image(
+    bgr,
+    target_det,
+    dets,
+    best_match,
+    status,
+    info,
+    row_name,
+    arm,
+    pick_id=None,
+):
+    """
+    v49：保存抓后验证调试图。
+    红框：抓前原目标 bbox
+    绿框：抓后所有 YOLO 框
+    黄框：best match
+    """
+    if not VERIFY_DEBUG_SAVE_IMAGES:
+        return None
+
+    try:
+        if bgr is None:
+            return None
+
+        os.makedirs(VERIFY_DEBUG_DIR, exist_ok=True)
+        canvas = bgr.copy()
+
+        # 抓后所有检测框：绿色
+        if VERIFY_DEBUG_DRAW_ALL_DETS:
+            for i, d in enumerate(dets or []):
+                try:
+                    # v50：绿色框只画框，不再给每个框写文字，避免画面太乱。
+                    _draw_bbox(canvas, d.get("bbox", [0, 0, 0, 0]), (0, 180, 0), label=None, thickness=1)
+                except Exception:
+                    pass
+
+        # 原目标：红色
+        if target_det is not None and target_det.get("bbox") is not None:
+            _draw_bbox(
+                canvas,
+                target_det.get("bbox"),
+                (0, 0, 255),
+                label=f"BEFORE target ({target_det.get('cx')},{target_det.get('cy')})",
+                thickness=3,
+            )
+
+        # best match：黄色
+        if best_match is not None and best_match.get("det") is not None:
+            d = best_match.get("det")
+            _draw_bbox(
+                canvas,
+                d.get("bbox", [0, 0, 0, 0]),
+                (0, 255, 255),
+                label=f"BEST IoU={best_match.get('iou', 0):.2f} dist={best_match.get('dist', 999):.1f}",
+                thickness=3,
+            )
+
+        # 顶部文字
+        row_label = _row_en(row_name)
+        arm_label = _arm_en(arm)
+        lines = [
+            f"{SCRIPT_VERSION} verify pick={pick_id} row={row_label} arm={arm_label} status={status}",
+            f"IoU={float(info.get('same_iou', 0.0)):.2f} dist={info.get('same_center_dist')} near={info.get('near_count', 0)} conf={float(info.get('best_conf', 0.0)):.2f}",
+            f"reason={info.get('reason', '')}",
+            "red=before target  green=after boxes  yellow=best match",
+        ]
+
+        y = 24
+        for line in lines:
+            _draw_label(canvas, line, (10, y), (255, 255, 255), scale=0.54, thickness=1)
+            y += 23
+
+        pid = f"{int(pick_id):03d}" if pick_id is not None else "xxx"
+        fname = (
+            f"{SCRIPT_VERSION}_pick{pid}_"
+            f"{_row_en(row_name)}_{_arm_en(arm)}_{_safe_file_part(status)}.jpg"
+        )
+        path = os.path.join(VERIFY_DEBUG_DIR, fname)
+
+        encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), int(VERIFY_DEBUG_JPEG_QUALITY)]
+        ok = cv2.imwrite(path, canvas, encode_param)
+        if ok:
+            dashboard_publish_image(path, "latest_verify.jpg")
+            print(f"  [验证图] 调试图已保存: {path}")
+            return path
+
+        print(f"  [验证图] 调试图保存失败: {path}")
+        return None
+
+    except Exception as e:
+        print(f"  [验证图] 调试图保存异常: {e}")
+        return None
+
+
+def verify_target_removed_precise(camera, target_det, row_name, target_depth=None, pick_id=None, arm=None):
+    """
+    v48：抓后同目标验证。
+    核心：判断“原来那一根是否还在”，不是简单看原位置附近有没有任意铝型条。
+
+    返回:
+      ("verified_success", info)  原目标消失/明显移动
+      ("verified_success_with_neighbors", info)  原目标已离开，但附近还有其他料
+      ("probable_success", info)  状态可接受但证据不足
+      ("verify_failed", info)     原 bbox 高重合、中心接近，疑似空抓
+      ("unknown", info)           图像/检测异常，不作为硬失败
+    """
+    info = {
+        "same_iou": 0.0,
+        "same_center_dist": None,
+        "near_count": 0,
+        "best_conf": 0.0,
+        "reason": "",
+        "debug_path": "",
+    }
+
+    try:
+        if target_det is None:
+            info["reason"] = "no_target_det"
+            return "unknown", info
+
+        old_cx = int(target_det.get("cx", -999))
+        old_cy = int(target_det.get("cy", -999))
+        old_bbox = target_det.get("bbox", None)
+        if old_cx < 0 or old_cy < 0 or old_bbox is None:
+            info["reason"] = "bad_target_snapshot"
+            return "unknown", info
+
+        old_area = _bbox_area(old_bbox)
+        fail_center = POST_VERIFY_CENTER_FAIL_PX_UPPER if row_name == "上排" else POST_VERIFY_CENTER_FAIL_PX_LOWER
+        near_warn = POST_VERIFY_NEAR_WARN_PX_UPPER if row_name == "上排" else POST_VERIFY_NEAR_WARN_PX_LOWER
+
+        print("  [视觉验证] 复查原目标 bbox/中心，判断同一根是否仍在")
+        img = safe_get_latest_image(camera, COLOR_CAM, retries=5, sleep_s=0.16, name="verify_precise_after_lift")
+        bgr = decode_color(img)
+        if bgr is None:
+            info["reason"] = "image_decode_failed"
+            print("  [视觉验证] 图像无效，状态 unknown")
+            return "unknown", info
+
+        dets = detect_aluminum(bgr)
+        if not dets:
+            status = "verified_success"
+            info["reason"] = "no_detection_after_pick"
+            info["debug_path"] = _save_verify_debug_image(
+                bgr, target_det, dets, None, status, info, row_name, arm, pick_id=pick_id
+            ) or ""
+            print("  [视觉验证] 抓后未检测到铝型条，确认原目标已离开")
+            return status, info
+
+        best_same = None
+        best_score = -1.0
+        near_count = 0
+
+        for d in dets:
+            try:
+                conf = float(d.get("conf", 0.0))
+                if conf < POST_VERIFY_CONF_THRES:
+                    continue
+
+                dist = _center_distance_det(target_det, d)
+                iou = _iou_bbox(old_bbox, d.get("bbox", old_bbox))
+                area_ratio = _bbox_area(d.get("bbox", old_bbox)) / max(1.0, old_area)
+
+                if dist <= near_warn:
+                    near_count += 1
+
+                same_size = POST_VERIFY_MIN_AREA_RATIO <= area_ratio <= POST_VERIFY_MAX_AREA_RATIO
+                score = iou * 2.0 + max(0.0, (near_warn - dist) / max(1.0, near_warn)) + (0.25 if same_size else 0.0)
+
+                if score > best_score:
+                    best_score = score
+                    best_same = {
+                        "det": d,
+                        "dist": dist,
+                        "iou": iou,
+                        "conf": conf,
+                        "area_ratio": area_ratio,
+                        "same_size": same_size,
+                    }
+            except Exception:
+                continue
+
+        info["near_count"] = near_count
+
+        if best_same is None:
+            status = "probable_success"
+            info["reason"] = "no_valid_compare_detection"
+            info["debug_path"] = _save_verify_debug_image(
+                bgr, target_det, dets, None, status, info, row_name, arm, pick_id=pick_id
+            ) or ""
+            print("  [视觉验证] 抓后有框，但没有可比较的有效框，按 probable_success")
+            return status, info
+
+        info["same_iou"] = float(best_same["iou"])
+        info["same_center_dist"] = float(best_same["dist"])
+        info["best_conf"] = float(best_same["conf"])
+        info["area_ratio"] = float(best_same["area_ratio"])
+
+        is_same_target = (
+            best_same["iou"] >= POST_VERIFY_IOU_FAIL
+            and best_same["dist"] <= fail_center
+            and bool(best_same["same_size"])
+        )
+
+        if is_same_target:
+            status = "verify_failed"
+            info["reason"] = "same_target_still_present"
+            info["debug_path"] = _save_verify_debug_image(
+                bgr, target_det, dets, best_same, status, info, row_name, arm, pick_id=pick_id
+            ) or ""
+            print(
+                f"  [视觉验证] verify_failed：原目标高重合仍在 "
+                f"iou={best_same['iou']:.2f} dist={best_same['dist']:.1f}px "
+                f"conf={best_same['conf']:.2f} area_ratio={best_same['area_ratio']:.2f}"
+            )
+            return status, info
+
+        if near_count > 0:
+            # v50：如果 best match 与原目标 IoU低、中心距离足够远，
+            # 说明原目标已经离开，只是旁边/上排还有料，不应再叫 probable。
+            if best_same["iou"] < POST_VERIFY_NEIGHBOR_IOU_MAX and best_same["dist"] > POST_VERIFY_NEIGHBOR_DIST_MIN:
+                status = "verified_success_with_neighbors"
+                info["reason"] = "target_removed_neighbors_remain"
+                msg_status = "verified_success_with_neighbors"
+            else:
+                status = "probable_success"
+                info["reason"] = "nearby_detections_but_not_same"
+                msg_status = "probable_success"
+
+            info["debug_path"] = _save_verify_debug_image(
+                bgr, target_det, dets, best_same, status, info, row_name, arm, pick_id=pick_id
+            ) or ""
+            print(
+                f"  [AI判断] {msg_status}：附近还有料，但原目标不像还在 "
+                f"best_iou={best_same['iou']:.2f} dist={best_same['dist']:.1f}px "
+                f"near_count={near_count}"
+            )
+            return status, info
+
+        status = "verified_success"
+        info["reason"] = "target_area_clear"
+        info["debug_path"] = _save_verify_debug_image(
+            bgr, target_det, dets, best_same, status, info, row_name, arm, pick_id=pick_id
+        ) or ""
+        print(
+            f"  [视觉验证] verified_success：原目标区域清空 "
+            f"best_iou={best_same['iou']:.2f} dist={best_same['dist']:.1f}px"
+        )
+        return status, info
+
+    except Exception as e:
+        info["reason"] = f"exception:{e}"
+        print(f"  [视觉验证] 验证异常：{e}；状态 unknown")
+        return "unknown", info
+
+
+def verify_pick_removed_after_lift(camera, target_det, row_name):
+    """
+    兼容旧接口：True 表示可计数，False 表示疑似空抓。
+    v48 内部使用 verify_target_removed_precise。
+    """
+    status, _ = verify_target_removed_precise(camera, target_det, row_name)
+    return status in ("verified_success", "verified_success_with_neighbors", "probable_success", "unknown")
+
+
+
+def left_grasp_z_down_comp_for_row(bz):
+    """v31：左手抓取点分排下移。"""
+    return UPPER_LEFT_GRASP_Z_DOWN_COMP if bz > 1.0 else LOWER_LEFT_GRASP_Z_DOWN_COMP
+
+
+def right_grasp_z_down_comp_for_row(bz):
+    """v31：右手抓取点分排下移。上排5cm，下排6cm。"""
+    return UPPER_RIGHT_GRASP_Z_DOWN_COMP if bz > 1.0 else LOWER_RIGHT_GRASP_Z_DOWN_COMP
+
+
+
+def is_right_lower_corner_mode(row_name, arm, by):
+    """v35：最右侧下排右手保守模式。"""
+    try:
+        return row_name == "下排" and arm == "right" and float(by) < RIGHT_LOWER_CORNER_Y_TH
+    except Exception:
+        return False
+
+
+
+
+def _set_pending_target_from_choice(row_name, choice, source=""):
+    """
+    v51：严格清空复查发现可信目标后保存起来，下一轮直接抓，避免重新扫描时深度/角度变化导致目标丢失。
+    choice:
+      lower/upper choice = (det, depth, bp, arm, mode)
+    """
+    if not ENABLE_PENDING_TARGET_FROM_CLEAR or choice is None:
+        return
+    try:
+        det, depth, bp, arm, mode = choice
+        run._pending_target = {
+            "row_name": row_name,
+            "det": dict(det),
+            "depth": float(depth),
+            "bp": [float(bp[0]), float(bp[1]), float(bp[2])],
+            "arm": arm,
+            "mode": mode,
+            "source": source,
+            "created_at": time.time(),
+        }
+        run._pending_target_set_count = int(getattr(run, "_pending_target_set_count", 0)) + 1
+        print(
+            f"  [pending目标] 已保存{row_name}可信目标，下一轮直接接管: "
+            f"source={source} conf={det.get('conf',0):.2f} pixel=({det.get('cx')},{det.get('cy')}) "
+            f"depth={float(depth):.3f} base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f}) arm={arm}"
+        )
+    except Exception as e:
+        print(f"  [pending目标] 保存失败: {e}")
+
+
+def _pop_pending_target():
+    try:
+        p = getattr(run, "_pending_target", None)
+        if p is not None:
+            run._pending_target = None
+            run._pending_target_used_count = int(getattr(run, "_pending_target_used_count", 0)) + 1
+        return p
+    except Exception:
+        return None
+
+
+def _artifact_key_from_det(det):
+    try:
+        cx = int(det.get("cx", 0))
+        cy = int(det.get("cy", 0))
+        return (round(cx / ARTIFACT_KEY_GRID_PX), round(cy / ARTIFACT_KEY_GRID_PX))
+    except Exception:
+        return ("bad", "bad")
+
+
+def _det_area(det):
+    try:
+        return _bbox_area(det.get("bbox", [0, 0, 0, 0]))
+    except Exception:
+        return 999999.0
+
+
+def _record_artifact_depth_fail(det, context=""):
+    """
+    v51：重复小面积深度失败候选，大概率是挂钩/黑框/反光边缘。
+    达到阈值后返回 True，表示本次可作为 artifact 忽略，不再阻塞清空确认。
+    """
+    if not ARTIFACT_IGNORE_ENABLE:
+        return False
+    try:
+        k = _artifact_key_from_det(det)
+        area = _det_area(det)
+        d = getattr(run, "_artifact_depth_fail_counts", {})
+        cnt = int(d.get(k, 0)) + 1
+        d[k] = cnt
+        run._artifact_depth_fail_counts = d
+        if area <= ARTIFACT_SMALL_AREA and cnt >= ARTIFACT_DEPTH_FAIL_ROUNDS:
+            run._artifact_ignore_count = int(getattr(run, "_artifact_ignore_count", 0)) + 1
+            print(
+                f"  [假框抑制] {context} 小面积候选连续深度失败，按artifact忽略: "
+                f"key={k} area={area:.0f} cnt={cnt} pixel=({det.get('cx')},{det.get('cy')})"
+            )
+            return True
+        else:
+            print(
+                f"  [假框记录] {context} 深度失败候选 key={k} area={area:.0f} cnt={cnt}/"
+                f"{ARTIFACT_DEPTH_FAIL_ROUNDS}"
+            )
+    except Exception as e:
+        print(f"  [假框记录] 异常: {e}")
+    return False
+
+
+
+def _enter_upper_only_now(reason=""):
+    """v52：下排已确认清空时，立即进入上排清理模式。"""
+    if not UPPER_ONLY_IMMEDIATE_AFTER_LOWER_EMPTY:
+        return False
+    try:
+        run._upper_only_mode = True
+        run._no_lower_streak = UPPER_ONLY_NO_LOWER_STREAK
+        run._upper_only_no_trust_streak = 0
+        print(f"  [任务状态] 下排已确认清空，立即进入上排清理模式：{reason}")
+        voice_say("下排已确认清空，机器人切换到上排清理模式。请勿靠近。")
+        return True
+    except Exception as e:
+        print(f"  [任务状态] 设置upper_only失败: {e}")
+        return False
+
+
+def ensure_upper_grasp_posture(robot, row_name):
+    """
+    v53：上排抓取前的姿态保险。
+    同一轮只执行一次，避免重复直腰命令拖节拍。
+    """
+    if row_name != "上排" or not FORCE_UPPER_UPRIGHT_BEFORE_GRASP:
+        return True
+
+    try:
+        if UPPER_POSTURE_GUARD_ONCE_PER_ROUND and bool(getattr(run, "_upper_posture_checked_this_round", False)):
+            print("  [姿态安全] 本轮已确认过直腰上排姿态，跳过重复腰部命令")
+            return True
+
+        print("  [姿态安全] 上排抓取前强制确认直腰上排姿态，防止弯腰状态抓上排")
+        ok = body_joint_move(
+            robot,
+            UPPER_PICK_BODY_POS,
+            speed=BODY_SPEED_FAST_EMPTY,
+            wait=WAIT_BODY_UPRIGHT,
+            name="上排姿态保险-直腰",
+            retry=2,
+        )
+        if ok:
+            run._upper_posture_checked_this_round = True
+
+        try:
+            robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+            time.sleep(UPPER_GRASP_POSTURE_WAIT)
+        except Exception:
+            pass
+        return bool(ok)
+    except Exception as e:
+        print(f"  [姿态安全] 异常: {e}")
+        return False
+
+
+
+def _record_lower_inventory_artifact(det, context="lower_inventory"):
+    """
+    v53：lower_inventory_scan 专用假框抑制。
+    目的：下排清空后，料架挂钩/黑框/反光/上排投影框可能出现在 cy≈200~230，
+    但深度连续失败。连续失败后不再阻塞进入上排。
+    """
+    if not LOWER_INVENTORY_ARTIFACT_ENABLE:
+        return False
+
+    try:
+        cx = int(det.get("cx", 0))
+        cy = int(det.get("cy", 0))
+        area = _det_area(det)
+        key = _artifact_key_from_det(det)
+
+        # 只对中下部疑似下排区域做抑制；真正下排已经通过正式深度/base筛选抓取。
+        if not (LOWER_INVENTORY_ARTIFACT_CY_MIN <= cy <= LOWER_INVENTORY_ARTIFACT_CY_MAX):
+            return False
+
+        # 面积过大不轻易忽略，避免把真实料误判 artifact。
+        if area > LOWER_INVENTORY_ARTIFACT_AREA_MAX:
+            print(
+                f"  [下排库存artifact] 面积较大，不忽略: key={key} "
+                f"pixel=({cx},{cy}) area={area:.0f}"
+            )
+            return False
+
+        d = getattr(run, "_lower_inventory_artifact_counts", {})
+        cnt = int(d.get(key, 0)) + 1
+        d[key] = cnt
+        run._lower_inventory_artifact_counts = d
+
+        if cnt >= LOWER_INVENTORY_ARTIFACT_DEPTH_FAIL_ROUNDS:
+            run._lower_inventory_artifact_ignore_count = int(
+                getattr(run, "_lower_inventory_artifact_ignore_count", 0)
+            ) + 1
+            print(
+                f"  [下排库存artifact抑制] {context} 连续深度失败，按假框处理: "
+                f"key={key} pixel=({cx},{cy}) area={area:.0f} cnt={cnt}"
+            )
+            return True
+
+        print(
+            f"  [下排库存artifact记录] {context} 疑似假框深度失败: "
+            f"key={key} pixel=({cx},{cy}) area={area:.0f} cnt={cnt}/"
+            f"{LOWER_INVENTORY_ARTIFACT_DEPTH_FAIL_ROUNDS}"
+        )
+    except Exception as e:
+        print(f"  [下排库存artifact记录] 异常: {e}")
+
+    return False
+
+
+def _has_raw_lower_hint(dets):
+    """只看原始检测框是否疑似下排/料架下半区，不要求可抓。"""
+    for d in dets or []:
+        try:
+            if float(d.get("conf", 0.0)) >= LOWER_INVENTORY_MIN_CONF and int(d.get("cy", 0)) >= 150:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def lower_inventory_scan(robot, camera, tf_obj, intr, round_idx, reason=""):
+    """
+    v46：进入上排/确认清空前的下排库存复查。
+    返回:
+      ("found", lower_choice)    可直接抓下排
+      ("uncertain", None)        看到疑似下排/深度异常/全部被done挡住，不允许抓上排或确认清空
+      ("empty", None)            多角度没有任何下排迹象
+    """
+    print(f"  [下排库存复查] 开始：{reason}")
+    raw_lower_seen = False
+    done_blocked_seen = False
+    depth_uncertain_seen = False
+    artifact_only_seen = False
+    artifact_blocked_count = 0
+    saw_any_image = False
+
+    # 确保腰部在下排观察姿态
+    ok = body_joint_move(
+        robot,
+        PICK_STANDBY_BODY_POS,
+        speed=BODY_SPEED_FAST_EMPTY,
+        wait=WAIT_BODY_STANDBY,
+        name="下排库存复查-弯腰",
+        retry=2,
+    )
+    if not ok:
+        print("  [下排库存复查] 弯腰失败，状态未知")
+        return "uncertain", None
+
+    for i, pose in enumerate(LOWER_INVENTORY_POSES, 1):
+        try:
+            print(f"    [下排库存复查] 头部角度 {i}/{len(LOWER_INVENTORY_POSES)}: {pose}")
+            robot.move_head_joint(pose, HEAD_VEL)
+            time.sleep(LOWER_CONFIRM_WAIT)
+            flush_camera_frames(camera, n=1, sleep_s=0.08)
+
+            img = safe_get_latest_image(camera, COLOR_CAM, retries=6, sleep_s=0.16, name=f"lower_inventory_{i}")
+            bgr = decode_color(img)
+            if bgr is None:
+                print("    [下排库存复查] 当前角度图像无效")
+                continue
+            saw_any_image = True
+
+            dets = detect_aluminum(bgr)
+            if not dets:
+                print("    [下排库存复查] 当前角度未检测到候选")
+                continue
+
+            if _has_raw_lower_hint(dets):
+                # v53：raw pixel hint 只作提示，不能单独阻塞进入上排；
+                # 是否阻塞由后续 depth/base 正式判断或非artifact深度失败决定。
+                print("    [下排库存复查] 当前角度有raw下排像素提示，继续做深度/base确认")
+
+            # 先尝试按正式下排选择器找可抓目标。
+            choice = choose_best_lower_target(dets, camera, tf_obj, intr, round_idx, ignore_blocked=False)
+            if choice is not None:
+                det, depth, bp, arm, mode = choice
+                print(
+                    f"  [下排库存复查] 发现可信下排，可直接接管: "
+                    f"conf={det['conf']:.2f} 像素({det['cx']},{det['cy']}) "
+                    f"depth={depth:.3f} base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f}) arm={arm}"
+                )
+                return "found", choice
+
+            # 没有正式可抓目标时，判断是否存在“疑似下排但深度/几何/done 不确定”。
+            for d in dets:
+                try:
+                    conf = float(d.get("conf", 0.0))
+                    if conf < LOWER_INVENTORY_MIN_CONF:
+                        continue
+
+                    cx, cy = int(d.get("cx", 0)), int(d.get("cy", 0))
+                    if cy < 130:
+                        # 纯上排像素，不作为下排疑似
+                        continue
+
+                    depth = get_valid_depth_for_det(d, camera, row_hint="lower")
+                    if depth is None:
+                        if _record_lower_inventory_artifact(d, context="lower_inventory_depth"):
+                            artifact_only_seen = True
+                            artifact_blocked_count += 1
+                            continue
+                        depth_uncertain_seen = True
+                        print(f"  [下排库存复查] 疑似下排像素({cx},{cy}) 深度失败，状态未知")
+                        continue
+
+                    bp = compute_base_pos(cx, cy, depth, tf_obj, intr)
+                    if bp is None:
+                        if _record_lower_inventory_artifact(d, context="lower_inventory_tf"):
+                            artifact_only_seen = True
+                            artifact_blocked_count += 1
+                            continue
+                        depth_uncertain_seen = True
+                        print(f"  [下排库存复查] 疑似下排像素({cx},{cy}) TF失败，状态未知")
+                        continue
+
+                    bx, by, bz = bp
+                    if LOWER_INVENTORY_DEPTH_MIN <= depth <= LOWER_INVENTORY_DEPTH_MAX and bz <= LOWER_INVENTORY_BASE_Z_MAX:
+                        raw_lower_seen = True
+                        info = _target_done_match_info(d, bp, round_idx)
+                        if info is not None:
+                            done_blocked_seen = True
+                            print(
+                                f"  [下排库存复查] 看到下排候选但命中已处理冷却: "
+                                f"pixel=({cx},{cy}) base=({bx:.3f},{by:.3f},{bz:.3f}) "
+                                f"dist={info['base_dist']*100:.1f}cm，不能判空"
+                            )
+                        else:
+                            depth_uncertain_seen = True
+                            print(
+                                f"  [下排库存复查] 看到下排几何候选但未通过正式筛选: "
+                                f"pixel=({cx},{cy}) depth={depth:.3f} base=({bx:.3f},{by:.3f},{bz:.3f})，状态未知"
+                            )
+                except Exception as e:
+                    print(f"  [下排库存复查] 候选分析异常: {e}")
+                    depth_uncertain_seen = True
+
+        except Exception as e:
+            print(f"    [下排库存复查] 当前角度异常，继续下一个: {e}")
+
+    if not saw_any_image:
+        print("  [下排库存复查] 所有角度图像无效，状态未知")
+        return "uncertain", None
+
+    if done_blocked_seen:
+        print("  [下排库存复查] 仍能看到已处理区域下排候选，不能确认下排清空")
+        return "uncertain", None
+
+    if depth_uncertain_seen or raw_lower_seen:
+        # v53：如果只有被识别为artifact的深度失败框，不再阻塞进入上排。
+        if (
+            LOWER_INVENTORY_ARTIFACT_ALLOW_EMPTY_IF_ONLY_ARTIFACTS
+            and artifact_only_seen
+            and not depth_uncertain_seen
+            and not raw_lower_seen
+        ):
+            print(
+                f"  [下排库存复查] 仅剩 artifact 深度失败候选({artifact_blocked_count}个)，"
+                "不再阻塞进入上排，确认下排为空"
+            )
+            return "empty", None
+
+        print("  [下排库存复查] 看到疑似下排/深度不确定，不能进入上排或确认清空")
+        return "uncertain", None
+
+    if artifact_only_seen:
+        print(
+            f"  [下排库存复查] 多角度仅发现 artifact 候选({artifact_blocked_count}个)，确认下排为空"
+        )
+    else:
+        print("  [下排库存复查] 多角度未发现任何下排迹象，确认下排为空")
+    return "empty", None
+
+
+def global_clear_confirm_scan(robot, camera, tf_obj, intr, round_idx):
+    """
+    v46：严格清空确认。
+    done_targets 不能作为物理清空依据；只要 YOLO 仍看到疑似目标，就不累计 empty。
+    返回:
+      "empty"      可累计清空
+      "not_empty"  找到可信目标
+      "uncertain"  看到 done_visible / depth_uncertain / 低可信疑似，不能清空
+    """
+    print("  [严格清空确认] 全局复查开始")
+    raw_det_count = 0
+    done_visible = False
+    depth_uncertain = False
+
+    # 先下排库存复查
+    lower_status, lower_choice = lower_inventory_scan(robot, camera, tf_obj, intr, round_idx, reason="strict clear confirm")
+    if lower_status == "found":
+        _set_pending_target_from_choice("下排", lower_choice, source="strict_clear_lower")
+        print("  [严格清空确认] 下排仍有可信目标，不能清空；已保存为pending目标")
+        return "not_empty"
+    if lower_status == "uncertain":
+        print("  [严格清空确认] 下排状态未知，不能清空")
+        return "uncertain"
+
+    # 再直腰看上排
+    ok = body_joint_move(
+        robot,
+        UPPER_PICK_BODY_POS,
+        speed=BODY_SPEED_FAST_EMPTY,
+        wait=WAIT_BODY_UPRIGHT,
+        name="严格清空确认-直腰",
+        retry=2,
+    )
+    if not ok:
+        print("  [严格清空确认] 直腰失败，状态未知")
+        return "uncertain"
+
+    for i, pose in enumerate(SCAN_HEAD_POSES, 1):
+        try:
+            robot.move_head_joint(pose, HEAD_VEL)
+            time.sleep(SCAN_WAIT)
+            flush_camera_frames(camera, n=1, sleep_s=0.06)
+            img = safe_get_latest_image(camera, COLOR_CAM, retries=5, sleep_s=0.12, name=f"clear_confirm_{i}")
+            bgr = decode_color(img)
+            if bgr is None:
+                continue
+            dets = detect_aluminum(bgr)
+            raw_det_count += len(dets)
+            if not dets:
+                continue
+
+            # 如果能选出可信上排，则 not_empty
+            upper_choice = choose_best_upper_target(dets, camera, tf_obj, intr, round_idx)
+            if upper_choice is not None:
+                _set_pending_target_from_choice("上排", upper_choice, source=f"strict_clear_upper_angle_{i}")
+                print("  [严格清空确认] 上排仍有可信目标，不能清空；已保存为pending目标")
+                return "not_empty"
+
+            # 若看到框但被done或深度挡掉，也不能当空
+            for d in dets:
+                try:
+                    conf = float(d.get("conf", 0.0))
+                    if conf < CONF_THRES:
+                        continue
+                    depth = get_valid_depth_for_det(d, camera, row_hint="upper")
+                    if depth is None:
+                        if _record_artifact_depth_fail(d, context="strict_clear_upper_depth"):
+                            continue
+                        depth_uncertain = True
+                        continue
+                    bp = compute_base_pos(int(d["cx"]), int(d["cy"]), depth, tf_obj, intr)
+                    if bp is None:
+                        if _record_artifact_depth_fail(d, context="strict_clear_upper_tf"):
+                            continue
+                        depth_uncertain = True
+                        continue
+                    info = _target_done_match_info(d, bp, round_idx)
+                    if info is not None:
+                        done_visible = True
+                        print(
+                            f"  [严格清空确认] 仍可见已处理区域候选 pixel=({d['cx']},{d['cy']})，不能直接判空"
+                        )
+                    else:
+                        depth_uncertain = True
+                        print(
+                            f"  [严格清空确认] 仍可见低可信/几何不确定候选 pixel=({d['cx']},{d['cy']})，不能判空"
+                        )
+                except Exception:
+                    depth_uncertain = True
+        except Exception as e:
+            print(f"  [严格清空确认] 角度{i}异常: {e}")
+            depth_uncertain = True
+
+    if raw_det_count <= CLEAR_RAW_DET_MAX_FOR_EMPTY and not depth_uncertain and not done_visible:
+        print("  [严格清空确认] 全局无原始检测框，允许累计清空")
+        return "empty"
+
+    if done_visible and CLEAR_DONE_VISIBLE_BLOCKS_EMPTY:
+        print("  [严格清空确认] 仍有 done_visible，不能确认物理清空")
+        return "uncertain"
+
+    if depth_uncertain and CLEAR_DEPTH_UNCERTAIN_BLOCKS_EMPTY:
+        print("  [严格清空确认] 仍有 depth_uncertain，不能确认物理清空")
+        return "uncertain"
+
+    print("  [严格清空确认] 未发现可信目标但仍有原始候选，状态未知")
+    return "uncertain"
+
+
+def confirm_lower_empty_before_upper_only(robot, camera, tf_obj, intr, round_idx):
+    """
+    v32：进入/维持上排清理模式前，弯腰确认下排是否为空。
+    返回:
+      ("found", lower_choice)  : 发现可信下排，主流程必须直接接管并抓下排
+      ("empty", None)          : 多角度确认没有可信下排，可以进入/保持上排清理
+      ("unknown", None)        : 确认动作或相机异常，不能贸然进入上排清理
+    关键：确认阶段 ignore_blocked=True，避免临时跳过表把“还有下排”误判为空。
+    """
+    if not ENABLE_LOWER_CONFIRM_BEFORE_UPPER_ONLY:
+        return "empty", None
+
+    print("  [下排确认] 弯腰多角度确认下排是否已清空")
+    ok = body_joint_move(
+        robot,
+        PICK_STANDBY_BODY_POS,
+        speed=BODY_SPEED_FAST_EMPTY,
+        wait=WAIT_BODY_STANDBY,
+        name="下排确认-弯腰",
+        retry=2,
+    )
+    if not ok:
+        print("  [下排确认] 弯腰确认失败，结果未知；保守退出上排清理")
+        return "unknown", None
+
+    saw_any_image = False
+    saw_lower_candidate_without_depth = False
+
+    for i, pose in enumerate(LOWER_CONFIRM_SCAN_POSES, 1):
+        try:
+            print(f"    [下排确认] 头部角度 {i}/{len(LOWER_CONFIRM_SCAN_POSES)}: {pose}")
+            robot.move_head_joint(pose, HEAD_VEL)
+            time.sleep(LOWER_CONFIRM_WAIT)
+            flush_camera_frames(camera, n=1, sleep_s=0.08)
+
+            img = safe_get_latest_image(camera, COLOR_CAM, retries=6, sleep_s=0.18, name=f"lower_confirm_{i}")
+            bgr = decode_color(img)
+            if bgr is None:
+                print("    [下排确认] 当前角度图像无效")
+                continue
+            saw_any_image = True
+
+            dets = detect_aluminum(bgr)
+            if not dets:
+                print("    [下排确认] 当前角度未检测到候选")
+                continue
+
+            lower_choice = choose_best_lower_target(
+                dets, camera, tf_obj, intr, round_idx, ignore_blocked=True
+            )
+            if lower_choice is not None:
+                det, depth, bp, arm, mode = lower_choice
+                print(
+                    f"  [下排确认] 发现可信下排，直接接管当前目标: "
+                    f"conf={det['conf']:.2f} 像素({det['cx']},{det['cy']}) "
+                    f"depth={depth:.3f} base=({bp[0]:.3f},{bp[1]:.3f},{bp[2]:.3f}) arm={arm}"
+                )
+                return "found", lower_choice
+
+            # v36：YOLO看到下排候选但深度/TF没有通过，不能当作“下排已空”。
+            for d in dets:
+                try:
+                    if int(d.get("cy", 0)) >= 150 and float(d.get("conf", 0.0)) >= DEPTH_FAIL_SEEN_CONF_THRES:
+                        saw_lower_candidate_without_depth = True
+                        print(
+                            f"  [下排确认] 看到疑似下排但深度/坐标不可信: "
+                            f"conf={d.get('conf', 0):.2f} 像素({d.get('cx')},{d.get('cy')})，不判空"
+                        )
+                except Exception:
+                    pass
+
+        except Exception as e:
+            print(f"    [下排确认] 当前角度异常，继续下一个: {e}")
+
+    if not saw_any_image:
+        print("  [下排确认] 所有角度都没有有效图像，结果未知；保守退出上排清理")
+        return "unknown", None
+
+    if saw_lower_candidate_without_depth:
+        print("  [下排确认] 多角度看到疑似下排但深度失败，结果未知；不能判定下排清空")
+        return "unknown", None
+
+    print("  [下排确认] 多角度未发现可信下排，允许进入/保持上排清理模式")
+    return "empty", None
+
+
+
+def run(arm_pref="auto", max_pick=MAX_PICK_DEFAULT, confirm=False, sim=False, clear_all=False, empty_confirm_rounds=CLEAR_EMPTY_CONFIRM_ROUNDS_DEFAULT):
+    print("=" * 60)
+    print("  G2 铝型条拣选任务 v4.13-stable-safe-v55（大屏Dashboard数据接口版）")
+    print("=" * 60)
+
+    if sim:
+        print("  [仿真模式] 当前仅检查脚本流程，不连接机器人")
+        return
+
+    if agibot_gdk.gdk_init() != agibot_gdk.GDKRes.kSuccess:
+        print("  GDK初始化失败")
+        return
+
+    camera = None
+    robot = None
+    tf = None
+
+    try:
+        robot = agibot_gdk.Robot()
+        time.sleep(2)
+
+        tf = agibot_gdk.TF()
+        time.sleep(1)
+
+        camera = agibot_gdk.Camera()
+        time.sleep(3)
+
+        print("  初始化完成")
+        dashboard_init_files()
+        start_dashboard_http_server()
+        dashboard_update(state="ready", step="system_ready", flow_step="scan", message="Robot initialized. Ready for automatic picking.", safety_mode="AUTO")
+        voice_say("机器人初始化完成，准备进入自动抓取模式。请注意安全。", force=True)
+
+        mode = int(robot.get_motion_control_status().mode)
+        if mode not in (1, 5):
+            print(f"  当前mode={mode}，需要伺服模式(1或5)")
+            return
+
+        print(f"  伺服模式 mode={mode}")
+
+        intr = {"fx": 304.3, "fy": 304.2, "cx": 320.9, "cy": 196.4}
+
+        try:
+            i = camera.get_camera_intrinsic(COLOR_CAM)
+            intr = {
+                "fx": i.intrinsic[0],
+                "fy": i.intrinsic[1],
+                "cx": i.intrinsic[2],
+                "cy": i.intrinsic[3],
+            }
+            print(
+                f"  相机内参: fx={intr['fx']:.1f} fy={intr['fy']:.1f} "
+                f"cx={intr['cx']:.1f} cy={intr['cy']:.1f}"
+            )
+        except Exception:
+            print("  使用默认内参")
+
+        os.makedirs(SAVE_DIR, exist_ok=True)
+
+        pick_count = 0
+        gcfg = GRASP_CFG
+
+        # v12：失败目标临时跳过，避免死磕中线/低质量目标。
+        if not hasattr(run, "_target_fail_counts"):
+            run._target_fail_counts = {}
+        if not hasattr(run, "_blocked_targets"):
+            run._blocked_targets = {}
+        run._joint_fail_rounds = 0
+        run._body_fail_rounds = 0
+        run._joint_control_fail_total = 0
+        run._body_control_fail_total = 0
+        run._done_targets = []
+        run._done_skip_count = 0
+        run._done_override_count = 0
+        run._lower_done_blocked_count = 0
+        run._last_lower_done_blocked_round = -999
+        run._success_count = 0
+        run._suspected_success_count = 0
+        run._fail_count = 0
+        run._verified_success_count = 0
+        run._verified_with_neighbors_count = 0
+        run._probable_success_count = 0
+        run._verify_failed_count = 0
+        run._verify_unknown_count = 0
+        run._clear_empty_rounds = 0
+        run._uncertain_clear_rounds = 0
+        run._clear_status_last = ""
+        run._pending_target = None
+        run._pending_target_set_count = 0
+        run._pending_target_used_count = 0
+        run._artifact_depth_fail_counts = {}
+        run._artifact_ignore_count = 0
+        run._lower_inventory_artifact_counts = {}
+        run._lower_inventory_artifact_ignore_count = 0
+        run._upper_posture_checked_this_round = False
+        run._refill_safe_enable = REFILL_SAFE_ENABLE_DEFAULT
+        run._voice_enable = VOICE_ENABLE_DEFAULT
+        run._last_voice_ts = 0.0
+        run._refill_pause_count = 0
+        run._drop_debug_saved_count = 0
+        run._dashboard_enable = DASHBOARD_ENABLE_DEFAULT
+        run._dashboard_server_started = False
+        run._dashboard_last_camera_ts = 0.0
+        run._cycle_start_ts = None
+        run._cycle_times = []
+
+        def mark_bad_target(det, why=""):
+            k = _target_key_from_det(det)
+            if k is not None:
+                cnt = run._target_fail_counts.get(k, 0) + 1
+                run._target_fail_counts[k] = cnt
+                print(
+                    f"    [目标记录] 像素({det.get('cx')},{det.get('cy')}) "
+                    f"失败{cnt}次 key={k} {why}"
+                )
+                if cnt >= MAX_TARGET_FAILS:
+                    if bool(getattr(run, "_upper_only_mode", False)):
+                        print(f"    [目标保留] key={k} 已失败{cnt}次，但当前是上排清理/最后清空阶段，不临时跳过目标")
+                    else:
+                        run._blocked_targets[k] = pick_count + 1 + TARGET_SKIP_ROUNDS
+                        print(f"    [目标跳过] key={k} 已失败{cnt}次，临时跳过 {TARGET_SKIP_ROUNDS} 轮")
+
+        def filter_bad_targets(dets):
+            return [d for d in dets if not _is_target_blocked(d, pick_count + 1)]
+
+        def note_no_trusted_target(reason):
+            """v46：clear-all 模式严格清空确认。"""
+            if not clear_all:
+                return False
+
+            if STRICT_CLEAR_CONFIRM_ENABLE:
+                status = global_clear_confirm_scan(robot, camera, tf, intr, pick_count + 1)
+                run._clear_status_last = status
+                if status == "empty":
+                    run._clear_empty_rounds = int(getattr(run, "_clear_empty_rounds", 0)) + 1
+                    run._uncertain_clear_rounds = 0
+                    print(
+                        f"  [清空确认] 严格复查为空: {reason} "
+                        f"({run._clear_empty_rounds}/{empty_confirm_rounds})"
+                    )
+                    if run._clear_empty_rounds >= int(empty_confirm_rounds):
+                        print("  [清空确认] 连续严格空料确认，确认清空完成")
+                        return True
+                elif status == "not_empty":
+                    print("  [清空确认] 严格复查发现可信目标，清空计数清零")
+                    run._clear_empty_rounds = 0
+                    run._uncertain_clear_rounds = 0
+                else:
+                    run._clear_empty_rounds = 0
+                    run._uncertain_clear_rounds = int(getattr(run, "_uncertain_clear_rounds", 0)) + 1
+                    print(
+                        f"  [清空确认] 严格复查状态未知，不能确认清空 "
+                        f"uncertain={run._uncertain_clear_rounds}/{MANUAL_CONFIRM_AFTER_UNCERTAIN_ROUNDS}"
+                    )
+                    if run._uncertain_clear_rounds >= MANUAL_CONFIRM_AFTER_UNCERTAIN_ROUNDS:
+                        print("  [人工确认] 料架仍有疑似目标/已处理区域可见，请人工确认是否清空")
+                        return True
+                return False
+
+            # fallback old behavior
+            run._clear_empty_rounds = int(getattr(run, "_clear_empty_rounds", 0)) + 1
+            print(
+                f"  [清空确认] 本轮无可信目标: {reason} "
+                f"({run._clear_empty_rounds}/{empty_confirm_rounds})"
+            )
+            if run._clear_empty_rounds >= int(empty_confirm_rounds):
+                print("  [清空确认] 连续无可信目标，确认清空完成")
+                return True
+            return False
+
+        def reset_empty_confirm(reason=""):
+            if clear_all and int(getattr(run, "_clear_empty_rounds", 0)) > 0:
+                print(f"  [清空确认] 发现可信目标，清空计数清零 {reason}")
+            run._clear_empty_rounds = 0
+
+        # ══════════ 任务主循环 ══════════
+        while pick_count < max_pick:
+            run._cycle_start_ts = time.time()
+            lower_inventory_takeover = False
+            run._upper_posture_checked_this_round = False
+            print(f"\n{'='*55}")
+            print(f"  第 {pick_count + 1} 轮（已完成 {pick_count} 根）")
+            dashboard_update(
+                state="running",
+                step="scan",
+                flow_step="scan",
+                message=f"Starting cycle {pick_count + 1}. Scanning rack.",
+                safety_mode="AUTO",
+                picked=pick_count,
+            )
+
+            # v54：每轮开始前检查补料安全暂停文件。只在动作链路之间暂停，不中途强停。
+            if REFILL_PAUSE_CHECK_EACH_ROUND:
+                handle_refill_pause_if_needed(robot, camera)
+
+            # 每轮开始先回到抓取准备姿态。虽然放完后也会返回，这里再确认一次，更稳。
+            # v4.13 成功版是“顺序回位”，不要双臂同时发 JointControlReq。
+            # 同时发在现场出现过 Broken promise / JointControlResponse promise is nullptr。
+            print("\n  [0] 回到抓取准备姿态")
+            if bool(getattr(run, "_last_return_ok", False)):
+                print("    [0] 上一轮已正常回到待机点，跳过重复双臂关节回位，提升工业节拍")
+                ok_l0 = ok_l1 = ok_r0 = ok_r1 = True
+                run._last_return_ok = False
+            else:
+                ok_l0 = joint_move(robot, "left",  ZERO_L,    speed=0.42, wait=WAIT_JOINT_RETURN)
+                ok_l1 = joint_move(robot, "left",  RETRACT_L, speed=0.38, wait=WAIT_JOINT_RETURN)
+                ok_r0 = joint_move(robot, "right", ZERO_R,    speed=0.42, wait=WAIT_JOINT_RETURN)
+                ok_r1 = joint_move(robot, "right", RETRACT_R, speed=0.42, wait=WAIT_JOINT_RETURN)
+
+            if not (ok_l0 and ok_l1 and ok_r0 and ok_r1):
+                run._joint_fail_rounds = int(getattr(run, "_joint_fail_rounds", 0)) + 1
+                print(
+                    f"  [运动故障] 至少一侧手臂关节回位失败，连续异常轮次 "
+                    f"{run._joint_fail_rounds}/{JOINT_FAIL_ROUND_LIMIT}"
+                )
+                try:
+                    robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                except Exception:
+                    pass
+                if run._joint_fail_rounds >= JOINT_FAIL_ROUND_LIMIT:
+                    print("  [运动故障熔断] JointControl 连续失败，停止任务，请人工复位/重启 motion-control 后再运行")
+                    break
+                time.sleep(0.7)
+                continue
+            else:
+                run._joint_fail_rounds = 0
+
+            # v22：上排清理模式。
+            # 下排未确认清空时：仍先弯腰检测/抓下排。
+            # 连续多轮没有有效下排后：直接直腰检测/抓上排，避免每轮弯腰-直腰来回切换。
+            upper_only_mode = bool(getattr(run, "_upper_only_mode", False))
+            if upper_only_mode:
+                print("    [0.5] 上排清理模式：下排已连续多轮无有效目标，本轮直接直腰检测/抓上排")
+                ok_body_pick = body_joint_move(
+                    robot,
+                    UPPER_PICK_BODY_POS,
+                    speed=BODY_SPEED_FAST_EMPTY,
+                    wait=WAIT_BODY_UPRIGHT,
+                    name="上排清理-直腰",
+                    retry=2,
+                )
+                detect_pose_name = "直腰上排清理状态"
+            else:
+                print("    [0.5] 腰部回到弯腰抓料待机姿态，用于下排检测/抓取")
+                ok_body_pick = body_joint_move(
+                    robot,
+                    PICK_STANDBY_BODY_POS,
+                    speed=BODY_SPEED_FAST_EMPTY,
+                    wait=WAIT_BODY_STANDBY,
+                    name="抓料待机-弯腰",
+                    retry=2,
+                )
+                detect_pose_name = "弯腰状态"
+
+            if not ok_body_pick:
+                run._body_fail_rounds = int(getattr(run, "_body_fail_rounds", 0)) + 1
+                print(
+                    f"  [运动故障] 腰部姿态切换失败，连续异常轮次 "
+                    f"{run._body_fail_rounds}/{BODY_FAIL_ROUND_LIMIT}"
+                )
+                try:
+                    robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                except Exception:
+                    pass
+                if run._body_fail_rounds >= BODY_FAIL_ROUND_LIMIT:
+                    print("  [运动故障熔断] 腰部 JointControl 连续失败，停止任务，请人工复位/重启 motion-control 后再运行")
+                    break
+                time.sleep(1.0)
+                continue
+            else:
+                run._body_fail_rounds = 0
+
+            # ─── [1] 低头检测 / v51 pending目标接管 ───
+            pending_target = _pop_pending_target()
+            if pending_target is not None:
+                try:
+                    row_name = pending_target["row_name"]
+                    target_det = dict(pending_target["det"])
+                    depth = float(pending_target["depth"])
+                    bp_rough = list(pending_target["bp"])
+                    preselected_arm = pending_target["arm"]
+                    target_mode = pending_target.get("mode", "normal")
+                    scan_row_name = row_name
+                    scan_choice = (target_det, depth, bp_rough, preselected_arm, target_mode, row_name)
+                    scan_target_ready = True
+                    detections = [target_det]
+                    cx, cy = int(target_det["cx"]), int(target_det["cy"])
+                    lower_inventory_takeover = (row_name == "下排")
+
+                    print(
+                        f"\n  [pending目标接管] 直接使用严格清空复查发现的{row_name}目标: "
+                        f"source={pending_target.get('source','')} conf={float(target_det.get('conf',0)):.2f} "
+                        f"像素({cx},{cy}) depth={depth:.3f} "
+                        f"base=({bp_rough[0]:.3f},{bp_rough[1]:.3f},{bp_rough[2]:.3f}) arm={preselected_arm}"
+                    )
+                    apply_scan_choice_posture(robot, row_name)
+                    if row_name == "下排":
+                        run._upper_only_mode = False
+                        run._no_lower_streak = 0
+                    elif row_name == "上排":
+                        run._no_lower_streak = int(getattr(run, "_no_lower_streak", 0)) + 1
+                        if ENABLE_UPPER_ONLY_MODE and run._no_lower_streak >= UPPER_ONLY_NO_LOWER_STREAK:
+                            run._upper_only_mode = True
+                    print("  [pending目标接管] 已切换到目标对应腰部姿态，跳过本轮重新视觉扫描")
+                except Exception as e:
+                    print(f"  [pending目标接管] 失败，回退到普通扫描: {e}")
+                    pending_target = None
+
+            if pending_target is None:
+                # ─── [1] 低头检测 ───
+                print(f"\n  [1] 低头检测（{detect_pose_name}）")
+                robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+                time.sleep(0.75)
+
+                flush_camera_frames(camera, n=3, sleep_s=0.10)
+
+                img = safe_get_latest_image(camera, COLOR_CAM, retries=8, sleep_s=0.25, name="head_color/main")
+                bgr = decode_color(img)
+
+                if bgr is None:
+                    print("  取图失败，重试")
+                    robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                    time.sleep(1.0)
+                    continue
+
+                detections = detect_aluminum(bgr)
+
+                scan_choice = None
+                scan_target_ready = False
+                scan_row_name = None
+                if ENABLE_HEAD_MULTI_SCAN and len(detections) <= SCAN_TRIGGER_DET_COUNT:
+                    print(f"  [多角度复查] 当前只检测到 {len(detections)} 个候选，触发扫描")
+                    scan_choice = scan_head_for_best_target(robot, camera, tf, intr, pick_count + 1, prefer_upper=False)
+                    if scan_choice is not None:
+                        target_det, depth, bp_rough, preselected_arm, target_mode, scan_row_name = scan_choice
+                        cx, cy = target_det["cx"], target_det["cy"]
+                        if upper_only_mode and scan_row_name == "下排":
+                            print("  [上排清理退出] 初始多角度扫描发现可信下排，本轮直接改抓下排")
+                            run._upper_only_mode = False
+                            run._no_lower_streak = 0
+                            upper_only_mode = False
+                        print(
+                            f"  [多角度复查] 选中{scan_row_name}目标: conf={target_det['conf']:.2f} "
+                            f"像素({cx},{cy}) depth={depth:.3f} "
+                            f"base=({bp_rough[0]:.3f},{bp_rough[1]:.3f},{bp_rough[2]:.3f})"
+                        )
+                        scan_target_ready = True
+                save_path = f"{SAVE_DIR}/pick_{pick_count+1}_{int(time.time())}.jpg"
+                visualize_detections(bgr, detections, save_path)
+
+                # V4.14：记录当前这批 detections 是在哪个头部角度下拍到的。
+                # 后面深度采样和 TF 坐标计算必须保持同一个头部角度，否则像素和 TF 会错位。
+                active_detect_head = HEAD_DOWN[:]
+
+                if scan_choice is None and not detections:
+                    print("  第一次没检测到，开始多角度复查，避免漏掉最后一根...")
+
+                    detections, bgr_retry, active_head = scan_detect_multi_angle(
+                        robot, camera, pick_count, SCAN_HEADS_NORMAL, YOLO_RETRY_CONFIDENCE, "retry"
+                    )
+
+                    if detections:
+                        active_detect_head = active_head
+                    else:
+                        print("  普通复查仍未检测到，进入最后两根宽范围低阈值搜索...")
+                        detections, bgr_retry, active_head = scan_detect_multi_angle(
+                            robot, camera, pick_count, SCAN_HEADS_WIDE, YOLO_LAST_CHANCE_CONFIDENCE, "last_chance"
+                        )
+
+                        if detections:
+                            active_detect_head = active_head
+                        else:
+                            robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+                            time.sleep(0.5)
+                            print("  宽范围低阈值复查仍然没检测到，才判断货架已空")
+                            break
+
+                    print(f"    [复查] 保持检测头部角度用于坐标计算: {active_detect_head}")
+
+                # ─── [2] 选目标（v12：先评分筛选下排；无有效下排才进入上排） ───
+                detections_all = list(detections)
+                if scan_choice is not None and scan_target_ready:
+                    print("  [扫描接管] 已有多角度可信目标，忽略当前画面的临时跳过过滤，直接使用扫描目标")
+                    target_det, depth, bp_rough, preselected_arm, target_mode, scan_row_name = scan_choice
+                    cx, cy = target_det["cx"], target_det["cy"]
+                    detections = [target_det]
+                else:
+                    detections = filter_bad_targets(detections_all)
+                    if not detections:
+                        if bool(getattr(run, "_upper_only_mode", False)) and scan_choice is not None and scan_target_ready:
+                            print("  [目标保留] 上排清理模式下扫描已找到可信目标，忽略临时跳过列表，继续抓取")
+                            detections = [target_det]
+                        else:
+                            print("  当前可见目标都在临时跳过/已处理列表中，回正头部后重试")
+                            if note_no_trusted_target("当前可见目标都被过滤"):
+                                break
+                            robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                            time.sleep(0.5)
+                            continue
+
+                    target_det = detections[0]
+
+                if pick_count > 0 and hasattr(run, "_last_cx"):
+                    dx = abs(detections[0]["cx"] - run._last_cx)
+                    dy = abs(detections[0]["cy"] - run._last_cy)
+                    if dx < 10 and dy < 10 and len(detections) > 1:
+                        print("    [目标提示] 首选目标像素接近上轮位置，但上一轮已完成放料；不强制跳目标")
+
+                run._last_cx = target_det["cx"]
+                run._last_cy = target_det["cy"]
+
+                print(f"\n  [2] 初选目标: conf={target_det['conf']:.2f} 像素({target_det['cx']},{target_det['cy']})")
+
+                preselected_arm = None
+                target_mode = 'normal'
+                bp_rough = None
+                depth = None
+
+                # v32：即使已经进入上排清理模式，只要当前画面仍有下排像素候选，
+                # 就不能继续硬忽略下排；先弯腰确认，发现可信下排则直接接管抓取。
+                if upper_only_mode and any(int(d.get("cy", 0)) >= 150 for d in detections):
+                    direct_lower_hint = any(int(d.get("cy", 0)) >= UPPER_ONLY_DIRECT_LOWER_CY for d in detections)
+                    if direct_lower_hint:
+                        print("  [上排清理复查] 当前目标明显在下半区，立即确认下排，不再隔轮等待")
+                        run._upper_only_seen_lower_hint = 0
+                        lower_status, lower_choice_now = confirm_lower_empty_before_upper_only(
+                            robot, camera, tf, intr, pick_count + 1
+                        )
+                    else:
+                        run._upper_only_seen_lower_hint = int(getattr(run, "_upper_only_seen_lower_hint", 0)) + 1
+                        if run._upper_only_seen_lower_hint < UPPER_ONLY_RECHECK_LOWER_EVERY:
+                            print("  [上排清理复查] 当前直腰画面疑似看到下排，但未达复查间隔，本轮继续上排；下轮再确认")
+                            lower_status, lower_choice_now = "empty", None
+                        else:
+                            run._upper_only_seen_lower_hint = 0
+                            print("  [上排清理复查] 当前直腰画面仍看到下排候选，弯腰确认是否应退出上排清理")
+                            lower_status, lower_choice_now = confirm_lower_empty_before_upper_only(
+                                robot, camera, tf, intr, pick_count + 1
+                            )
+                    if lower_status == "found":
+                        run._upper_only_mode = False
+                        run._no_lower_streak = 0
+                        upper_only_mode = False
+                        target_det, depth, bp_rough, preselected_arm, target_mode = lower_choice_now
+                        cx, cy = target_det["cx"], target_det["cy"]
+                        detections = [target_det]
+                        scan_choice = (target_det, depth, bp_rough, preselected_arm, target_mode, "下排")
+                        scan_target_ready = True
+                        try:
+                            run._blocked_targets.pop(_target_key_from_det(target_det), None)
+                        except Exception:
+                            pass
+                        print(
+                            f"  [下排接管] 上排清理中发现可信下排，本轮改抓下排: "
+                            f"conf={target_det['conf']:.2f} 像素({cx},{cy})"
+                        )
+                    elif lower_status == "unknown":
+                        run._upper_only_mode = False
+                        run._no_lower_streak = 0
+                        print("  [上排清理复查] 下排确认结果未知，退出上排清理并重试")
+                        robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                        time.sleep(0.5)
+                        continue
+                    else:
+                        print("  [上排清理复查] 已确认无可信下排，继续上排清理")
+
+                # v22：目标选择
+                # 1) 扫描找到目标后接管目标/坐标；上排仍先直腰，下排仍弯腰。
+                # 2) 上排清理模式下不再尝试下排，直接筛选/扫描上排。
+                # 3) 非上排清理模式下仍然下排优先；连续无有效下排后进入上排清理模式。
+                if scan_choice is not None and scan_target_ready:
+                    target_det, depth, bp_rough, preselected_arm, target_mode, scan_row_name = scan_choice
+                    cx, cy = target_det["cx"], target_det["cy"]
+                    detections = [target_det]
+                    print(
+                        f"  [扫描接管] 使用多角度复查选中的{scan_row_name}目标: "
+                        f"conf={target_det['conf']:.2f} 像素({cx},{cy}) depth={depth:.3f} "
+                        f"base=({bp_rough[0]:.3f},{bp_rough[1]:.3f},{bp_rough[2]:.3f})"
+                    )
+                    apply_scan_choice_posture(robot, scan_row_name)
+                    if scan_row_name == "上排":
+                        # v37关键修复：
+                        # 上排扫描目标已经锁定并切到直腰姿态后，绝不能再弯腰做下排确认。
+                        # 否则会出现“用直腰扫描坐标，在弯腰姿态下抓上排”，导致横向对齐误差30cm。
+                        run._no_lower_streak = int(getattr(run, "_no_lower_streak", 0)) + 1
+                        if ENABLE_UPPER_ONLY_MODE and run._no_lower_streak >= UPPER_ONLY_NO_LOWER_STREAK:
+                            run._upper_only_mode = True
+                        print("  [姿态锁定] 本轮已锁定上排目标，跳过下排确认，保持直腰直接抓取")
+
+                elif upper_only_mode:
+                    print("  [上排清理模式] 本轮跳过下排筛选，直接筛选上排目标")
+                    upper_choice = choose_best_upper_target(detections, camera, tf, intr, pick_count + 1)
+
+                    if upper_choice is None:
+                        print("  [上排清理模式] 当前视角没有有效上排，触发更大角度头部复查")
+                        # v36：上排清理模式下不能再强制 prefer_upper=True。
+                        # 如果扫描发现可信下排，说明现场还没清空，必须退出 upper_only 并改抓下排。
+                        scan_choice2 = scan_head_for_best_target(robot, camera, tf, intr, pick_count + 1, prefer_upper=False)
+
+                        if scan_choice2 is None:
+                            run._upper_only_no_trust_streak = int(getattr(run, "_upper_only_no_trust_streak", 0)) + 1
+                            print(
+                                f"  [上排清理模式] 多角度复查仍无可信目标，连续失败 "
+                                f"{run._upper_only_no_trust_streak}/{UPPER_ONLY_MAX_NO_TRUST_STREAK}"
+                            )
+                            if GLOBAL_RECHECK_AFTER_UPPER_FAIL and run._upper_only_no_trust_streak >= UPPER_ONLY_MAX_NO_TRUST_STREAK:
+                                print("  [工业状态机] 上排清理连续无可信目标，退出upper_only，下一轮重新做全局复查")
+                                run._upper_only_mode = False
+                                run._no_lower_streak = 0
+                                run._upper_only_no_trust_streak = 0
+                            # 本轮只是扫描失败，没有抓取动作；下一轮不需要重复双臂关节回位。
+                            run._last_return_ok = True
+                            if note_no_trusted_target("上排清理多角度复查无可信目标"):
+                                break
+                            robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                            time.sleep(0.25)
+                            continue
+
+                        run._upper_only_no_trust_streak = 0
+                        target_det, depth, bp_rough, preselected_arm, target_mode, scan_row_name = scan_choice2
+                        cx, cy = target_det["cx"], target_det["cy"]
+                        detections = [target_det]
+                        if scan_row_name == "下排":
+                            print("  [上排清理退出] 多角度扫描发现可信下排，本轮直接改抓下排")
+                            run._upper_only_mode = False
+                            run._no_lower_streak = 0
+                            upper_only_mode = False
+                        else:
+                            print("  [上排清理模式] 多角度扫描确认可信上排，继续上排清理")
+                        print(
+                            f"  [扫描接管] 上排清理复查选中{scan_row_name}目标: "
+                            f"conf={target_det['conf']:.2f} 像素({cx},{cy}) depth={depth:.3f}"
+                        )
+                        apply_scan_choice_posture(robot, scan_row_name)
+                    else:
+                        target_det, depth, bp_rough, preselected_arm, target_mode = upper_choice
+                        cx, cy = target_det["cx"], target_det["cy"]
+                        detections = [target_det]
+                        print(f"  [上排清理模式] 选{'中线' if target_mode == 'center' else '普通'}上排目标: conf={target_det['conf']:.2f} 像素({cx},{cy})")
+
+                else:
+                    lower_choice = choose_best_lower_target(detections, camera, tf, intr, pick_count + 1)
+                    if lower_choice is not None:
+                        run._no_lower_streak = 0
+                        run._upper_only_mode = False
+                        target_det, depth, bp_rough, preselected_arm, target_mode = lower_choice
+                        cx, cy = target_det["cx"], target_det["cy"]
+                        print(f"  [2.5] 选{'中线' if target_mode == 'center' else '普通'}下排目标: conf={target_det['conf']:.2f} 像素({cx},{cy})")
+                    else:
+                        # v45：如果本轮看到下排但被 done_targets 冷却挡掉，不能算“下排为空”。
+                        # 先弯腰确认一次；found 则直接接管，unknown 则重试，不进入上排。
+                        lower_done_blocked_this_round = (
+                            int(getattr(run, "_last_lower_done_blocked_round", -999)) == int(pick_count + 1)
+                        )
+
+                        if lower_done_blocked_this_round and LOWER_DONE_BLOCKED_CONFIRM_ENABLE:
+                            print("  [下排优先保护] 下排候选被已处理冷却挡住，不能判空；启动下排复查")
+                            run._no_lower_streak = 0
+                            lower_confirm_choice = None
+                            lower_status, lower_confirm_choice = confirm_lower_empty_before_upper_only(robot, camera, tf, intr, pick_count + 1)
+                            if lower_status == "found":
+                                run._upper_only_mode = False
+                                target_det, depth, bp_rough, preselected_arm, target_mode = lower_confirm_choice
+                                cx, cy = target_det["cx"], target_det["cy"]
+                                detections = [target_det]
+                                scan_row_name = None
+                                print(
+                                    f"  [下排优先保护] 复查发现可信下排，本轮直接抓下排: "
+                                    f"conf={target_det['conf']:.2f} 像素({cx},{cy})"
+                                )
+                            elif lower_status == "empty":
+                                print("  [下排优先保护] 复查确认下排确实为空，允许进入上排流程")
+                                _enter_upper_only_now("下排优先保护复查empty")
+                                upper_only_mode = True
+                            else:
+                                print("  [下排优先保护] 下排状态未知，本轮不抓上排，回待机后重试")
+                                run._upper_only_mode = False
+                                run._no_lower_streak = 0
+                                run._last_return_ok = True
+                                try:
+                                    robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+                                except Exception:
+                                    pass
+                                time.sleep(0.25)
+                                continue
+                        else:
+                            run._no_lower_streak = int(getattr(run, "_no_lower_streak", 0)) + 1
+                            print(f"  [下排状态] 本轮无有效下排，连续次数={run._no_lower_streak}/{UPPER_ONLY_NO_LOWER_STREAK}")
+
+                            lower_confirm_choice = None
+                            lower_status = "not_run"
+                            if ENABLE_UPPER_ONLY_MODE and run._no_lower_streak >= UPPER_ONLY_NO_LOWER_STREAK:
+                                lower_status, lower_confirm_choice = confirm_lower_empty_before_upper_only(robot, camera, tf, intr, pick_count + 1)
+                                if lower_status == "empty":
+                                    _enter_upper_only_now("连续无下排后弯腰确认empty")
+                                    upper_only_mode = True
+                                    print("  [下排状态] 已弯腰确认下排为空，当前轮立即切入上排清理，后续不再每轮先弯腰")
+                                elif lower_status == "found":
+                                    run._upper_only_mode = False
+                                    run._no_lower_streak = 0
+                                    target_det, depth, bp_rough, preselected_arm, target_mode = lower_confirm_choice
+                                    cx, cy = target_det["cx"], target_det["cy"]
+                                    detections = [target_det]
+                                    scan_row_name = None
+                                    # 如果该目标之前被临时跳过，确认阶段已证明它仍是可信下排，本轮允许重试一次。
+                                    try:
+                                        run._blocked_targets.pop(_target_key_from_det(target_det), None)
+                                    except Exception:
+                                        pass
+                                    lower_inventory_takeover = True
+                                    row_name = "下排"
+                                    print(
+                                        f"  [下排确认接管] 发现可信下排，本轮直接抓下排: "
+                                        f"conf={target_det['conf']:.2f} 像素({cx},{cy})"
+                                    )
+                                else:
+                                    run._upper_only_mode = False
+                                    run._no_lower_streak = 0
+                                    print("  [下排确认] 结果未知，保守不进入上排流程，本轮回弯腰重试")
+                                    robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                                    time.sleep(0.5)
+                                    continue
+
+                        if lower_confirm_choice is None:
+                            upper_targets = [d for d in detections if d["cy"] < 150]
+                            if not upper_targets:
+                                print("  没有有效下排，也没有上排候选，回正头部重试")
+                                if note_no_trusted_target("没有有效下排，也没有上排候选"):
+                                    break
+                                robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                                time.sleep(0.5)
+                                continue
+
+                            # v47：进入上排前必须做下排库存复查。
+                            # 如果复查 found，必须直接接管下排；绝不能再继续上排筛选覆盖目标。
+                            if LOWER_INVENTORY_CONFIRM_BEFORE_UPPER and not bool(getattr(run, "_upper_only_mode", False)):
+                                inv_status, inv_choice = lower_inventory_scan(
+                                    robot, camera, tf, intr, pick_count + 1, reason="before upper flow"
+                                )
+                                if inv_status == "found":
+                                    target_det, depth, bp_rough, preselected_arm, target_mode = inv_choice
+                                    cx, cy = target_det["cx"], target_det["cy"]
+                                    detections = [target_det]
+                                    scan_row_name = None
+                                    run._no_lower_streak = 0
+                                    row_name = "下排"
+                                    lower_inventory_takeover = True
+                                    print("  [下排库存复查接管] 进入上排前发现可信下排，本轮改抓下排")
+                                elif inv_status == "uncertain":
+                                    print("  [下排库存复查] 下排状态未知，本轮不抓上排，回待机重试")
+                                    run._no_lower_streak = 0
+                                    run._last_return_ok = True
+                                    try:
+                                        robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+                                    except Exception:
+                                        pass
+                                    time.sleep(0.25)
+                                    continue
+                                else:
+                                    print("  [下排库存复查] 确认下排为空，允许进入上排流程")
+                                    _enter_upper_only_now("进入上排前库存复查empty")
+                                    upper_only_mode = True
+
+                            if lower_inventory_takeover:
+                                print("  [状态机修复] 下排库存复查已接管，完全跳过上排直腰重检/上排筛选")
+                            else:
+                                target_det = upper_targets[0]
+                                cx, cy = target_det["cx"], target_det["cy"]
+                                print(f"\n  [2.5] 未找到有效下排，进入上排流程，先直腰再重新检测")
+                                body_joint_move(
+                                    robot,
+                                    UPPER_PICK_BODY_POS,
+                                    speed=BODY_SPEED_FAST_EMPTY,
+                                    wait=WAIT_BODY_UPRIGHT,
+                                    name="上排-直腰",
+                                    retry=2,
+                                )
+
+                                time.sleep(0.35)
+                                flush_camera_frames(camera, n=2, sleep_s=0.10)
+                                img2 = safe_get_latest_image(camera, COLOR_CAM, retries=8, sleep_s=0.25, name="head_color/upper_redetect")
+                                bgr2 = decode_color(img2)
+
+                                if bgr2 is None:
+                                    print("  [2.5] 直腰后取图失败，跳过本轮")
+                                    robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                                    time.sleep(0.5)
+                                    continue
+
+                                dets2 = detect_aluminum(bgr2)
+                                upper_choice = choose_best_upper_target(dets2, camera, tf, intr, pick_count + 1)
+
+                                if upper_choice is None:
+                                    print("  [2.5] 直腰后没有有效上排目标，触发更大角度头部复查")
+                                    scan_choice2 = scan_head_for_best_target(robot, camera, tf, intr, pick_count + 1, prefer_upper=True)
+
+                                    if scan_choice2 is None:
+                                        print("  [2.5] 多角度复查仍无有效目标，进入全局复查重试，不重复双臂回位")
+                                        run._upper_only_mode = False
+                                        run._no_lower_streak = 0
+                                        run._last_return_ok = True
+                                        if note_no_trusted_target("上下排复查后仍无可信目标"):
+                                            break
+                                        body_joint_move(
+                                            robot,
+                                            PICK_STANDBY_BODY_POS,
+                                            speed=BODY_SPEED_FAST_EMPTY,
+                                            wait=WAIT_BODY_STANDBY,
+                                            name="回弯腰抓料待机",
+                                        )
+                                        robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                                        time.sleep(0.25)
+                                        continue
+
+                                    target_det, depth, bp_rough, preselected_arm, target_mode, scan_row_name = scan_choice2
+                                    cx, cy = target_det["cx"], target_det["cy"]
+                                    detections = [target_det]
+                                    print(
+                                        f"  [扫描接管] 直腰后复查选中{scan_row_name}目标: "
+                                        f"conf={target_det['conf']:.2f} 像素({cx},{cy}) depth={depth:.3f}"
+                                    )
+                                    apply_scan_choice_posture(robot, scan_row_name)
+                                else:
+                                    target_det, depth, bp_rough, preselected_arm, target_mode = upper_choice
+                                    cx, cy = target_det["cx"], target_det["cy"]
+                                    detections = [target_det]
+                                    print(f"  [2.5] 直腰后选{'中线' if target_mode == 'center' else '普通'}上排目标: conf={target_det['conf']:.2f} 像素({cx},{cy})")
+
+            # ─── [3] 深度采样 + 坐标计算 ───
+            # v52：如果前面经过弯腰确认但最终选中上排，先做姿态保险，保证不是弯腰抓上排。
+            try:
+                _candidate_row_for_posture = scan_row_name if scan_row_name in ("上排", "下排") else None
+            except Exception:
+                _candidate_row_for_posture = None
+            if _candidate_row_for_posture is None:
+                try:
+                    if bp_rough is not None:
+                        _candidate_row_for_posture = "上排" if float(bp_rough[2]) > 1.0 else "下排"
+                except Exception:
+                    pass
+            if _candidate_row_for_posture == "上排":
+                if not ensure_upper_grasp_posture(robot, "上排"):
+                    print("  [上排姿态保险v52] 直腰确认失败，本轮跳过，避免弯腰抓上排")
+                    continue
+
+            if lower_inventory_takeover:
+                row_name = "下排"
+                print("  [状态机修复] 已锁定下排接管目标，后续强制按下排抓取流程执行")
+            if bp_rough is not None and depth is not None:
+                print(f"  选用预筛选目标: conf={target_det['conf']:.2f} 像素({cx},{cy}) 深度={depth:.3f}")
+            else:
+                chosen = choose_target_with_valid_depth(detections, target_det, camera)
+                if chosen is None:
+                    print("  所有候选目标深度都无效，回正头部后重试")
+                    robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                    time.sleep(1.0)
+                    continue
+
+                target_det, depth = chosen
+                cx, cy = target_det["cx"], target_det["cy"]
+                print(f"  选用有效目标: conf={target_det['conf']:.2f} 像素({cx},{cy}) 深度={depth:.3f}")
+
+                bp_rough = compute_base_pos(cx, cy, depth, tf, intr, CALIBRATION_OFFSET_L)
+
+                if bp_rough is None:
+                    robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                    continue
+
+            if arm_pref != "auto":
+                arm = arm_pref
+            elif preselected_arm is not None:
+                arm = preselected_arm
+            else:
+                arm = _assign_arm_with_deadzone(bp_rough[1])
+                if arm is None:
+                    target_mode = "center"
+                    arm = _preferred_arm_for_center(bp_rough[1])
+                    print(f"  [中线模式] 目标Y={bp_rough[1]:.3f}，不跳过，优先使用{arm}手")
+
+            hand_cn = "左" if arm == "left" else "右"
+            offset = CALIBRATION_OFFSET_L if arm == "left" else CALIBRATION_OFFSET_R
+
+            if bp_rough is not None and depth is not None:
+                # v22：锁定预筛选/扫描时已经算好的 base 坐标。
+                # 特别是多角度扫描目标，不能在直腰后用同一像素重新算 TF，否则会出现Z/Y大幅漂移。
+                bp = bp_rough
+                print("  [坐标锁定] 使用预筛选/扫描时计算的 base_link 坐标，不再二次重算")
+            else:
+                bp = compute_base_pos(cx, cy, depth, tf, intr, offset)
+
+            if bp is None:
+                robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                continue
+
+            bx, by, bz = bp
+            print(f"  base_link: ({bx:.3f}, {by:.3f}, {bz:.3f})")
+
+            if bx > SAFE_X_MAX or bx < SAFE_X_MIN or bz < SAFE_Z_MIN or bz > SAFE_Z_MAX:
+                print(f"  坐标不合理，跳过：安全范围 X[{SAFE_X_MIN:.2f},{SAFE_X_MAX:.2f}] Z[{SAFE_Z_MIN:.2f},{SAFE_Z_MAX:.2f}]")
+                robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+                time.sleep(1.0)
+                continue
+
+            if bz > 1.0:
+                row_cfg = UPPER_CFG
+                row_name = "上排"
+            else:
+                row_cfg = LOWER_CFG
+                row_name = "下排"
+
+            if row_name == "上排":
+                if not ensure_upper_grasp_posture(robot, row_name):
+                    print("  [上排姿态保险v52] 最终坐标确认为上排，但直腰确认失败，本轮跳过")
+                    continue
+
+            print(f"  {row_name}铝型条 | {hand_cn}手 (Y={by:.3f})")
+            dashboard_update(
+                state="running",
+                step="target_selected",
+                flow_step="select",
+                message=f"Target selected: {row_name}, {hand_cn} hand.",
+                row=_row_en(row_name),
+                arm=arm,
+                target_pixel=f"({int(target_det.get('cx', -1))},{int(target_det.get('cy', -1))})",
+                confidence=round(float(target_det.get("conf", 0.0)), 3),
+                depth=round(float(depth), 3),
+                base_xyz=[round(float(bx), 3), round(float(by), 3), round(float(bz), 3)],
+                safety_mode="AUTO",
+            )
+            if target_mode == "center":
+                print(f"  [中线模式] {row_name}中线目标，优先{hand_cn}手；横向对齐失败会换另一只手试一次")
+
+            robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+            time.sleep(0.5)
+
+            if confirm:
+                input(f"  用{hand_cn}手抓{row_name}，坐标({bx:.3f},{by:.3f},{bz:.3f})？回车继续...")
+
+            # ─── [3.5] 上排需要先直腰再抓 ───
+            if False:  # 已在[2.5]处理
+                print(f"\n  [3.5] 检测到上排铝型条，先直起腰再抓取")
+                body_joint_move(
+                    robot,
+                    UPPER_PICK_BODY_POS,
+                    speed=0.22,
+                    wait=WAIT_BODY_UPRIGHT,
+                    name="上排-直腰"
+                )
+
+            # ─── [4] 抓取 ───
+            dashboard_update(
+                state="running",
+                step="grasping",
+                flow_step="grasp",
+                message=f"Executing grasp with {hand_cn} hand.",
+                row=_row_en(row_name),
+                arm=arm,
+                safety_mode="AUTO",
+            )
+            print(f"\n  [4] {hand_cn}手抓取{row_name}铝型条")
+
+            gq = row_cfg["grasp_quat_l"] if arm == "left" else row_cfg["grasp_quat_r"]
+            grasp_z = bz + gcfg["z_offset"]
+
+            if arm == "left":
+                left_z_down = left_grasp_z_down_comp_for_row(bz)
+                grasp_z -= left_z_down
+                print(f"    左手抓取Z额外下移{left_z_down*100:.1f}cm")
+
+            if arm == "right":
+                if is_right_lower_corner_mode(row_name, arm, by):
+                    right_z_down = RIGHT_LOWER_CORNER_Z_DOWN_COMP
+                    print(f"    [右下角保守] 右手下排极限目标，Z下移改为{right_z_down*100:.1f}cm")
+                else:
+                    right_z_down = right_grasp_z_down_comp_for_row(bz)
+                    print(f"    右手Z额外下移{right_z_down*100:.1f}cm")
+                grasp_z -= right_z_down
+
+            ee = EE_L if arm == "left" else EE_R
+
+            def _cmd_y(raw_y):
+                if row_name == "上排" and arm == "left":
+                    return raw_y + UPPER_LEFT_Y_COMP
+                return raw_y
+
+            cmd_by = _cmd_y(by)
+            if row_name == "上排" and arm == "left":
+                print(f"    [上排左手Y补偿] 目标Y {by:.3f} -> 指令Y {cmd_by:.3f}（右移{-UPPER_LEFT_Y_COMP*100:.1f}cm）")
+
+            gripper_ctrl(robot, arm, 0.0)
+            time.sleep(0.3)
+
+            print("    [1] 横向对齐...")
+            cur_pos, _ = read_ee(tf, ee)
+
+            # 保持 v4.13 成功版路径：横向对齐只改 Y/Z，X 沿用当前手位置。
+            # 之前安全X强行改到 0.48~0.58，在现场反而可能让 IK 从不合适姿态开始。
+            err = smooth_servo_auto(robot, tf, [cur_pos[0], cmd_by, grasp_z], gq, arm, carrying=False, fallback_dur=DUR_ALIGN_SERVO, max_dur=DUR_ALIGN_SERVO)
+
+            # 下排横向对齐仍按 8cm 严格保护；
+            # 上排第一段只改 Y/Z，目标高度高，实际经常先到 10~13cm 误差，
+            # 后面的慢速接近/精确推进会继续收敛。这里不能太早中止，否则会像第5轮一样反复卡住。
+            if target_mode == "center":
+                align_limit = CENTER_UPPER_ALIGN_ERR_LIMIT_CM if row_name == "上排" else CENTER_ALIGN_ERR_LIMIT_CM
+            else:
+                align_limit = MAX_UPPER_ALIGN_ERR_CM if row_name == "上排" else MAX_ALIGN_ERR_CM
+
+            if _servo_failed(err, align_limit):
+                if target_mode == "center" and CENTER_RETRY_OTHER_ARM:
+                    first_arm = arm
+                    retry_arm = _other_arm(first_arm)
+                    print(
+                        f"    [中线模式] {first_arm}手横向对齐误差 {_fmt_cm(err)} > {align_limit:.1f}cm，"
+                        f"换{retry_arm}手再试一次"
+                    )
+
+                    try:
+                        gripper_ctrl(robot, first_arm, 0.0)
+                        joint_move(
+                            robot,
+                            first_arm,
+                            RETRACT_L if first_arm == "left" else RETRACT_R,
+                            speed=0.30,
+                            wait=WAIT_JOINT_RETURN,
+                            retry=1,
+                        )
+                    except Exception as e:
+                        print(f"    [中线模式] {first_arm}手回退异常: {e}")
+
+                    arm = retry_arm
+                    hand_cn = "左" if arm == "left" else "右"
+                    offset = CALIBRATION_OFFSET_L if arm == "left" else CALIBRATION_OFFSET_R
+
+                    # v23：中线换手时必须继续使用锁定目标坐标。
+                    # 不能用原像素重新 compute_base_pos，否则头部/腰部变了以后 Z/Y 会飞掉。
+                    bp_retry = [bx, by, bz]
+
+                    if bz > 1.0:
+                        row_cfg = UPPER_CFG
+                        row_name = "上排"
+                    else:
+                        row_cfg = LOWER_CFG
+                        row_name = "下排"
+
+                    gcfg = GRASP_CFG
+                    gq = row_cfg["grasp_quat_l"] if arm == "left" else row_cfg["grasp_quat_r"]
+                    grasp_z = bz + gcfg["z_offset"]
+
+                    if arm == "left":
+                        left_z_down = left_grasp_z_down_comp_for_row(bz)
+                        grasp_z -= left_z_down
+                        print(f"    左手抓取Z额外下移{left_z_down*100:.1f}cm")
+
+                    if arm == "right":
+                        if is_right_lower_corner_mode(row_name, arm, by):
+                            right_z_down = RIGHT_LOWER_CORNER_Z_DOWN_COMP
+                            print(f"    [右下角保守] 右手下排极限目标，Z下移改为{right_z_down*100:.1f}cm")
+                        else:
+                            right_z_down = right_grasp_z_down_comp_for_row(bz)
+                            print(f"    右手Z额外下移{right_z_down*100:.1f}cm")
+                        grasp_z -= right_z_down
+
+                    ee = EE_L if arm == "left" else EE_R
+                    cmd_by = _cmd_y(by)
+
+                    print(f"    [中线模式] 换{hand_cn}手后使用锁定base坐标横向对齐，base=({bx:.3f},{by:.3f},{bz:.3f})")
+                    gripper_ctrl(robot, arm, 0.0)
+                    time.sleep(0.2)
+                    cur_pos, _ = read_ee(tf, ee)
+                    err = smooth_servo_to(robot, tf, [cur_pos[0], cmd_by, grasp_z], gq, arm, dur=1.8)
+
+                    retry_align_limit = CENTER_UPPER_ALIGN_ERR_LIMIT_CM if row_name == "上排" else CENTER_ALIGN_ERR_LIMIT_CM
+                    if _servo_failed(err, retry_align_limit):
+                        mark_bad_target(target_det, "中线目标左右手横向对齐均失败")
+                        msg = f"中线目标左右手横向对齐均失败，最后误差 {_fmt_cm(err)} > {retry_align_limit:.1f}cm"
+                        if CENTER_FAIL_STOP:
+                            raise RuntimeError(msg)
+                        abort_pick_and_return_ready(robot, tf, arm, msg)
+                        continue
+
+                    print(f"    [中线模式] 换{hand_cn}手横向对齐成功，继续抓取")
+                else:
+                    mark_bad_target(target_det, "横向对齐失败")
+                    abort_pick_and_return_ready(robot, tf, arm, f"横向对齐误差过大 {_fmt_cm(err)} > {align_limit:.1f}cm")
+                    continue
+            elif row_name == "上排" and err is not None and err > MAX_ALIGN_ERR_CM:
+                print(f"    [上排容差] 横向对齐误差 {_fmt_cm(err)}，允许继续慢速接近")
+
+            if bool(getattr(run, "_upper_only_mode", False)):
+                print("    [1.5] 上排清理模式，跳过提前视觉纠偏，避免最后阶段假深度扰动")
+                refined = None
+            elif scan_row_name is not None:
+                print("    [1.5] 扫描锁定目标，跳过提前视觉纠偏，避免边缘目标被误纠偏")
+                refined = None
+            else:
+                print("    [1.5] 提前二次视觉纠偏（手臂还在后方，避免遮挡）...")
+                robot.move_head_joint(HEAD_DOWN, HEAD_VEL)
+                time.sleep(0.6)
+
+                refined = refine_target_by_vision(camera, tf, intr, offset, [bx, by, bz])
+
+            robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+            time.sleep(0.2)
+
+            if refined is not None:
+                bp2, depth2, det2 = refined
+                dx = bp2[0] - bx
+                dy = bp2[1] - by
+                dz = bp2[2] - bz
+
+                if abs(dx) < 0.10 and abs(dy) < 0.10 and abs(dz) < 0.10:
+                    bx, by, bz = bp2
+                    depth = depth2
+
+                    if bz > 1.0:
+                        row_cfg = UPPER_CFG
+                        row_name = "上排"
+                    else:
+                        row_cfg = LOWER_CFG
+                        row_name = "下排"
+
+                    gq = row_cfg["grasp_quat_l"] if arm == "left" else row_cfg["grasp_quat_r"]
+                    grasp_z = bz + gcfg["z_offset"]
+
+                    if arm == "right":
+                        right_z_down = right_grasp_z_down_comp_for_row(bz)
+                        grasp_z -= right_z_down
+                        print(f"    右手Z额外下移{right_z_down*100:.1f}cm")
+
+                    cmd_by = _cmd_y(by)
+                    print(f"    [提前纠偏] 已更新抓取点: ({bx:.3f},{by:.3f},{bz:.3f})")
+                    if row_name == "上排" and arm == "left":
+                        print(f"    [上排左手Y补偿] 纠偏后目标Y {by:.3f} -> 指令Y {cmd_by:.3f}（右移{-UPPER_LEFT_Y_COMP*100:.1f}cm）")
+                    print(
+                        f"    [提前纠偏] ΔX={dx*100:.1f}cm "
+                        f"ΔY={dy*100:.1f}cm ΔZ={dz*100:.1f}cm，抓取Z={grasp_z:.3f}"
+                    )
+                else:
+                    print(
+                        f"    [提前纠偏] 新旧差距过大，疑似跳目标，沿用旧坐标: "
+                        f"ΔX={dx*100:.1f}cm ΔY={dy*100:.1f}cm ΔZ={dz*100:.1f}cm"
+                    )
+            else:
+                if bool(getattr(run, "_upper_only_mode", False)) or scan_row_name is not None:
+                    print("    [提前纠偏] 已主动跳过，继续使用锁定/首次坐标")
+                else:
+                    print("    [提前纠偏] 没有拿到可靠新坐标，沿用第一次视觉坐标")
+
+            print("    [2] 慢速接近...")
+            cmd_by = _cmd_y(by)
+            err = smooth_servo_auto(robot, tf, [bx + gcfg["approach_back"], cmd_by, grasp_z], gq, arm, carrying=False, fallback_dur=DUR_APPROACH_SERVO, max_dur=DUR_APPROACH_SERVO)
+            if _servo_failed(err, MAX_APPROACH_ERR_CM):
+                mark_bad_target(target_det, "慢速接近失败")
+                abort_pick_and_return_ready(robot, tf, arm, f"慢速接近误差过大 {_fmt_cm(err)} > {MAX_APPROACH_ERR_CM:.1f}cm")
+                continue
+
+            print("    [2.5] 跳过接近后的二次视觉修正，避免手臂遮挡相机")
+
+            if confirm:
+                input("    夹爪在铝型条侧面？回车推进...")
+
+            print("    [3] 精确推进...")
+            if bz > 1.0:
+                target_by = _cmd_y(by) + (-0.015 if arm == "right" else 0.0)
+                upper_x_extra = -0.02
+            else:
+                target_by = by + (gcfg["y_offset_r"] if arm == "right" else 0.0)
+                upper_x_extra = 0.0
+
+            x_comp = gcfg["x_offset"] + max(0.0, (0.80 - depth) * 1.0) + upper_x_extra
+
+            if arm == "right":
+                x_comp += 0.025
+                print("    右手X额外前伸2.5cm")
+            
+                if bz > 1.0:
+                    x_comp += UPPER_RIGHT_X_EXTRA_COMP
+                    print(f"    上排右手X额外再前伸{UPPER_RIGHT_X_EXTRA_COMP*100:.1f}cm")
+
+            if bz > 1.0 and arm == "left":
+                x_comp += UPPER_LEFT_X_EXTRA_COMP
+                print(f"    上排左手X额外前伸{UPPER_LEFT_X_EXTRA_COMP*100:.1f}cm")
+
+            if bz > 1.0 and arm == "right":
+                before_x_comp = x_comp
+                x_comp = _clamp(x_comp, UPPER_RIGHT_X_COMP_MIN, UPPER_RIGHT_X_COMP_MAX)
+                if abs(x_comp - before_x_comp) > 1e-6:
+                    print(f"    [X补偿限幅] 上排右手X补偿 {before_x_comp:.3f} -> {x_comp:.3f}")
+
+            if bz > 1.0 and arm == "left":
+                before_x_comp = x_comp
+                x_comp = _clamp(x_comp, UPPER_LEFT_X_COMP_MIN, UPPER_LEFT_X_COMP_MAX)
+                if abs(x_comp - before_x_comp) > 1e-6:
+                    print(f"    [X补偿限幅] 上排左手X补偿 {before_x_comp:.3f} -> {x_comp:.3f}")
+
+            if bz <= 1.0:
+                before_x_comp = x_comp
+                if arm == "right":
+                    if is_right_lower_corner_mode(row_name, arm, by):
+                        x_comp = RIGHT_LOWER_CORNER_X_COMP
+                        print(f"    [右下角保守] 下排右手X补偿固定为{x_comp:.3f}，不强追极限前伸")
+                    else:
+                        x_comp = _clamp(x_comp, LOWER_RIGHT_X_COMP_MIN, LOWER_X_COMP_MAX)
+                        if abs(x_comp - before_x_comp) > 1e-6:
+                            print(f"    [X补偿限幅] 下排右手X补偿 {before_x_comp:.3f} -> {x_comp:.3f}")
+                else:
+                    x_comp = _clamp(x_comp, LOWER_X_COMP_MIN, LOWER_X_COMP_MAX)
+                    if abs(x_comp - before_x_comp) > 1e-6:
+                        print(f"    [X补偿限幅] 下排X补偿 {before_x_comp:.3f} -> {x_comp:.3f}")
+
+            print(f"    深度={depth:.3f} X补偿={x_comp:.3f}")
+
+            err = smooth_servo_auto(robot, tf, [bx + x_comp, target_by, grasp_z], gq, arm, carrying=False, fallback_dur=DUR_FINAL_SERVO, max_dur=DUR_FINAL_SERVO)
+            if is_right_lower_corner_mode(row_name, arm, by):
+                final_err_limit = RIGHT_LOWER_CORNER_FINAL_ERR_CM
+            elif row_name == "下排" and arm == "right" and target_mode == "center":
+                final_err_limit = LOWER_CENTER_RIGHT_FINAL_ERR_CM
+                print(f"    [下排中线右手] 精确推进容差使用 {final_err_limit:.1f}cm")
+            else:
+                final_err_limit = MAX_FINAL_ERR_CM
+            if _servo_failed(err, final_err_limit):
+                mark_bad_target(target_det, "精确推进失败")
+                abort_pick_and_return_ready(robot, tf, arm, f"精确推进误差过大 {_fmt_cm(err)} > {final_err_limit:.1f}cm")
+                continue
+            elif is_right_lower_corner_mode(row_name, arm, by):
+                print(f"    [右下角保守] 精确推进误差 {_fmt_cm(err)} <= {final_err_limit:.1f}cm，允许在可达点闭爪尝试")
+
+            if bz > 1.0 and ENABLE_UPPER_PRE_GRIP_MICRO_PUSH and (err is not None) and err <= UPPER_PRE_GRIP_MICRO_PUSH_MAX_ERR_CM:
+                try:
+                    print(f"    [闭爪前微推进] 上排目标慢速前推{UPPER_PRE_GRIP_MICRO_PUSH*100:.1f}cm，帮助夹爪包住")
+                    cur_micro, _ = read_ee(tf, ee)
+                    micro_err = smooth_servo_to(
+                        robot,
+                        tf,
+                        [cur_micro[0] + UPPER_PRE_GRIP_MICRO_PUSH, cur_micro[1], cur_micro[2]],
+                        gq,
+                        arm,
+                        dur=UPPER_PRE_GRIP_MICRO_PUSH_DUR,
+                    )
+                    print(f"    [闭爪前微推进] 完成，误差={_fmt_cm(micro_err)}")
+                except Exception as e:
+                    print(f"    [闭爪前微推进] 异常，跳过微推进继续闭爪: {e}")
+            elif bz > 1.0:
+                print("    [闭爪前微推进] 精确推进误差偏大，跳过微推进，避免顶料")
+
+            if confirm:
+                ans = input("    夹爪包住了？回车/y 闭合；输入 n 本轮放弃：").strip().lower()
+                if ans in ["n", "no"]:
+                    mark_bad_target(target_det, "人工确认未包住")
+                    abort_pick_and_return_ready(robot, tf, arm, "人工确认夹爪没有包住，本轮放弃")
+                    continue
+
+            print("    [4] 闭合夹爪...")
+            gripper_ctrl(robot, arm, gcfg["grip_force"])
+            time.sleep(gcfg["grip_wait"])
+            try:
+                es = robot.get_end_state()
+                key = "left_end_state" if arm == "left" else "right_end_state"
+                end_states = es.get(key, {}).get("end_states", [])
+                if end_states:
+                    e0 = end_states[0]
+                    print(
+                        f"    [夹爪状态] position={e0.get('position', None)} "
+                        f"effort={e0.get('effort', None)} err={e0.get('err_code', None)}"
+                    )
+            except Exception as e:
+                print(f"    [夹爪状态] 读取失败，不阻断流程: {e}")
+
+            print("    [5] 严格直线上抬...")
+            lift_h = gcfg["lift_height"]
+
+            if arm == "left":
+                lift_h = max(0.02, lift_h - 0.02)
+                print("    左手上抬高度减少2cm")
+
+            lift_real = vertical_lift_locked(robot, tf, arm, lift_h, dur=3.0)
+            if lift_real is None or lift_real < MIN_LIFT_REAL_CM:
+                mark_bad_target(target_det, "严格上抬失败")
+                abort_pick_and_return_ready(robot, tf, arm, f"严格上抬失败，实际上抬 {_fmt_cm(lift_real)} < {MIN_LIFT_REAL_CM:.1f}cm")
+                continue
+
+            print("    [6] 向后缩回...")
+            cur_pos2, _ = read_ee(tf, ee)
+            err = smooth_servo_auto(
+                robot,
+                tf,
+                [cur_pos2[0] - gcfg["retract_back"], cur_pos2[1], cur_pos2[2]],
+                gq,
+                arm,
+                carrying=True,
+                fallback_dur=DUR_RETRACT_SERVO,
+                max_dur=DUR_RETRACT_SERVO,
+            )
+            if _servo_failed(err, MAX_RETRACT_ERR_CM):
+                mark_bad_target(target_det, "向后缩回失败")
+                abort_pick_and_return_ready(robot, tf, arm, f"向后缩回误差过大 {_fmt_cm(err)} > {MAX_RETRACT_ERR_CM:.1f}cm")
+                continue
+
+            result_status = "success"
+            verify_info = {}
+
+            # v48：抓后验证统一升级为“原目标是否仍在”。
+            # 对下排也启用，但不再因为旁边料靠近而误判；只有同 bbox 高重合才判 verify_failed。
+            verify_enabled = POST_VERIFY_ENABLE and (
+                (row_name == "下排" and POST_VERIFY_LOWER_ENABLE)
+                or (row_name == "上排" and POST_VERIFY_UPPER_ENABLE)
+            )
+
+            if verify_enabled:
+                verify_status, verify_info = verify_target_removed_precise(
+                    camera, target_det, row_name, target_depth=depth, pick_id=pick_count + 1, arm=arm
+                )
+            else:
+                verify_status, verify_info = "unknown", {"reason": "verify_disabled"}
+
+            if verify_status == "verify_failed":
+                mark_bad_target(target_det, "抓后验证v48：同一目标仍在")
+                print("  [视觉验证] 原目标疑似仍在，但已闭爪上抬/后缩，禁止原地松爪")
+                release_ok = safe_release_to_box_after_verify_fail(
+                    robot,
+                    tf,
+                    arm,
+                    row_name,
+                    reason="抓后验证v48失败：同一目标仍在原位置附近",
+                )
+                run._verify_failed_count = int(getattr(run, "_verify_failed_count", 0)) + 1
+                run._fail_count = int(getattr(run, "_fail_count", 0)) + 1
+                # 不计数：下一轮继续抓该区域/同一目标
+                continue
+
+            if verify_status == "verified_success":
+                result_status = "verified_success"
+                run._verified_success_count = int(getattr(run, "_verified_success_count", 0)) + 1
+            elif verify_status == "verified_success_with_neighbors":
+                result_status = "verified_success_with_neighbors"
+                run._verified_with_neighbors_count = int(getattr(run, "_verified_with_neighbors_count", 0)) + 1
+            elif verify_status == "probable_success":
+                result_status = "probable_success"
+                run._probable_success_count = int(getattr(run, "_probable_success_count", 0)) + 1
+            else:
+                run._verify_unknown_count = int(getattr(run, "_verify_unknown_count", 0)) + 1
+                if POST_VERIFY_UNKNOWN_COUNTS_AS_PROBABLE:
+                    result_status = "probable_success"
+                    print("  [视觉验证] 状态 unknown，按 probable_success 计数，但不作为强清空证据")
+                    run._probable_success_count = int(getattr(run, "_probable_success_count", 0)) + 1
+                else:
+                    result_status = "unknown"
+
+            dashboard_update(
+                state="running",
+                step="verification",
+                flow_step="verify",
+                message=f"Pick verification result: {result_status}",
+                row=_row_en(row_name),
+                arm=arm,
+                verify_status=result_status,
+                verify_iou=round(float(verify_info.get("same_iou", 0.0)), 3),
+                verify_dist=verify_info.get("same_center_dist"),
+                verify_reason=verify_info.get("reason", ""),
+                verify_image="latest_verify.jpg",
+                safety_mode="AUTO",
+            )
+            place_in_box_v4(robot, tf, arm, row_name=row_name, confirm=confirm, camera=camera, pick_id=pick_count + 1)
+
+            # ─── [6.5] 如果是上排，放箱返回后腰部已在待机位，无需额外操作 ───
+            # （place_in_box_v4 / safe_release 内部的 return_from_box_to_pick_ready 已处理腰部归位）
+
+            # ─── [7] 完成本轮 ───
+            try:
+                run._target_fail_counts.pop(_target_key_from_det(target_det), None)
+            except Exception:
+                pass
+            pick_count += 1
+            reset_empty_confirm("完成一次抓取")
+            if result_status in ("success", "verified_success", "verified_success_with_neighbors", "probable_success"):
+                run._success_count = int(getattr(run, "_success_count", 0)) + 1
+            elif result_status == "suspected_success":
+                run._suspected_success_count = int(getattr(run, "_suspected_success_count", 0)) + 1
+            else:
+                run._fail_count = int(getattr(run, "_fail_count", 0)) + 1
+
+            _mark_done_target(target_det, [bx, by, bz], pick_count + 1, result_status)
+
+            cycle_s = None
+            try:
+                cycle_s = time.time() - float(getattr(run, "_cycle_start_ts", time.time()))
+                run._cycle_times.append(cycle_s)
+            except Exception:
+                pass
+
+            try:
+                print(
+                    f"[SUMMARY] pick={pick_count} row={row_name} arm={arm} status={result_status} "
+                    f"conf={float(target_det.get('conf', 0.0)):.2f} "
+                    f"pixel=({int(target_det.get('cx', -1))},{int(target_det.get('cy', -1))}) "
+                    f"depth={float(depth):.3f} base=({bx:.3f},{by:.3f},{bz:.3f}) "
+                    f"mode={target_mode} verify_iou={float(verify_info.get('same_iou', 0.0)):.2f} "
+                    f"verify_dist={verify_info.get('same_center_dist')} "
+                    f"verify_reason={verify_info.get('reason', '')} "
+                    f"verify_img={verify_info.get('debug_path', '')} "
+                    f"cycle_s={cycle_s:.2f} v54_verify_img=1" if cycle_s is not None else
+                    f"[SUMMARY] pick={pick_count} row={row_name} arm={arm} status={result_status} "
+                    f"conf={float(target_det.get('conf', 0.0)):.2f} "
+                    f"pixel=({int(target_det.get('cx', -1))},{int(target_det.get('cy', -1))}) "
+                    f"depth={float(depth):.3f} base=({bx:.3f},{by:.3f},{bz:.3f}) mode={target_mode}"
+                )
+            except Exception:
+                pass
+            dashboard_update(
+                state="running",
+                step="cycle_complete",
+                flow_step="return",
+                message=f"Completed pick {pick_count}: {row_name}, {hand_cn} hand, {result_status}.",
+                row=_row_en(row_name),
+                arm=arm,
+                picked=pick_count,
+                success=int(getattr(run, "_success_count", 0)),
+                verified=int(getattr(run, "_verified_success_count", 0)),
+                verified_neighbors=int(getattr(run, "_verified_with_neighbors_count", 0)),
+                probable=int(getattr(run, "_probable_success_count", 0)),
+                fail=int(getattr(run, "_fail_count", 0)),
+                safety_mode="AUTO",
+            )
+            print(f"\n  第 {pick_count} 根（{row_name}）已放入箱子（{hand_cn}手，状态={result_status}），准备下一轮")
+
+        dashboard_update(state="finished", step="task_finished", flow_step="return", message="Task finished or stopped. See final statistics.", safety_mode="FINISHED", force=True)
+        print(f"\n{'='*60}")
+        avg_cycle = 0.0
+        try:
+            if getattr(run, "_cycle_times", []):
+                avg_cycle = sum(run._cycle_times) / max(1, len(run._cycle_times))
+        except Exception:
+            pass
+
+        if clear_all:
+            if int(getattr(run, "_clear_empty_rounds", 0)) >= int(empty_confirm_rounds):
+                print(f"  CLEAR_CONFIRMED：连续 {empty_confirm_rounds} 次全局复查无可信目标，确认清空")
+            elif pick_count >= max_pick:
+                print(f"  MAX_LIMIT_REACHED：达到安全上限 max={max_pick}，但未确认清空，请人工确认现场是否仍有料")
+            else:
+                print(f"  清空模式提前结束：共拣选 {pick_count} 根，未达到空料确认条件")
+        else:
+            print(f"  任务完成！共拣选 {pick_count} 根铝型条")
+
+        print(
+            f"  结果统计: success={getattr(run, '_success_count', 0)} "
+            f"suspected_success={getattr(run, '_suspected_success_count', 0)} "
+            f"verified={getattr(run, '_verified_success_count', 0)} "
+            f"verified_neighbors={getattr(run, '_verified_with_neighbors_count', 0)} "
+            f"probable={getattr(run, '_probable_success_count', 0)} "
+            f"verify_failed={getattr(run, '_verify_failed_count', 0)} "
+            f"verify_unknown={getattr(run, '_verify_unknown_count', 0)} "
+            f"fail={getattr(run, '_fail_count', 0)} avg_cycle={avg_cycle:.2f}s "
+            f"done_skip={getattr(run, '_done_skip_count', 0)} "
+            f"done_override={getattr(run, '_done_override_count', 0)} "
+            f"lower_done_blocked={getattr(run, '_lower_done_blocked_count', 0)} "
+            f"uncertain_clear={getattr(run, '_uncertain_clear_rounds', 0)} "
+            f"clear_status={getattr(run, '_clear_status_last', '')} "
+            f"pending_set={getattr(run, '_pending_target_set_count', 0)} "
+            f"pending_used={getattr(run, '_pending_target_used_count', 0)} "
+            f"artifact_ignore={getattr(run, '_artifact_ignore_count', 0)} "
+            f"lower_inv_artifact={getattr(run, '_lower_inventory_artifact_ignore_count', 0)} "
+            f"upper_only={bool(getattr(run, '_upper_only_mode', False))} "
+            f"refill_pause={getattr(run, '_refill_pause_count', 0)} "
+            f"drop_debug={getattr(run, '_drop_debug_saved_count', 0)}"
+        )
+        print(
+            f"  运动异常统计: joint_final_fail_total={getattr(run, '_joint_control_fail_total', 0)} "
+            f"body_final_fail_total={getattr(run, '_body_control_fail_total', 0)}"
+        )
+        if VERIFY_DEBUG_SAVE_IMAGES:
+            print(f"  验证调试图片目录: {VERIFY_DEBUG_DIR}")
+        print(f"{'='*60}")
+
+    except KeyboardInterrupt:
+        print("\n  用户中断")
+    except Exception as e:
+        print(f"\n  出错: {e}")
+        import traceback
+        traceback.print_exc()
+    finally:
+        if robot:
+            try:
+                robot.move_head_joint(HEAD_FORWARD, HEAD_VEL)
+            except Exception:
+                pass
+
+        if camera:
+            try:
+                camera.close_camera()
+            except Exception:
+                pass
+
+        try:
+            agibot_gdk.gdk_release()
+        except Exception:
+            pass
+
+        print("  GDK已释放")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="G2铝型条拣选v54：补料安全暂停 + 语音提醒工业化版")
+    ap.add_argument("--arm", choices=["left", "right", "auto"], default="auto")
+    ap.add_argument("--max", type=int, default=MAX_PICK_DEFAULT, help="安全上限；清空模式下也不会超过这个数量")
+    ap.add_argument("--confirm", action="store_true")
+    ap.add_argument("--sim", action="store_true")
+    ap.add_argument("--clear-all", action="store_true", help="工业清空模式：max作为安全上限，不代表现场料已清空")
+    ap.add_argument("--refill-safe", action="store_true", default=REFILL_SAFE_ENABLE_DEFAULT, help="启用补料安全暂停文件机制")
+    ap.add_argument("--no-refill-safe", action="store_false", dest="refill_safe", help="关闭补料安全暂停文件机制")
+    ap.add_argument("--voice", action="store_true", default=VOICE_ENABLE_DEFAULT, help="启用语音提醒")
+    ap.add_argument("--no-voice", action="store_false", dest="voice", help="关闭语音提醒")
+    ap.add_argument("--dashboard", action="store_true", default=DASHBOARD_ENABLE_DEFAULT, help="启用电视大屏Dashboard数据接口")
+    ap.add_argument("--no-dashboard", action="store_false", dest="dashboard", help="关闭Dashboard数据接口")
+    ap.add_argument("--dashboard-port", type=int, default=DASHBOARD_PORT, help="Dashboard网页端口，默认8088")
+    ap.add_argument("--empty-confirm-rounds", type=int, default=CLEAR_EMPTY_CONFIRM_ROUNDS_DEFAULT)
+    ap.add_argument("--log-dir", default="/data/robot_test/run_logs", help="自动保存完整日志的目录")
+    ap.add_argument("--no-log", action="store_true", help="关闭自动保存日志")
+    args = ap.parse_args()
+
+    # v54：把命令行安全配置写入默认全局开关，run 初始化时读取。
+    globals()["REFILL_SAFE_ENABLE_DEFAULT"] = bool(args.refill_safe)
+    globals()["VOICE_ENABLE_DEFAULT"] = bool(args.voice)
+    globals()["DASHBOARD_ENABLE_DEFAULT"] = bool(args.dashboard)
+    globals()["DASHBOARD_PORT"] = int(args.dashboard_port)
+
+    log_path = setup_run_logging(args.log_dir, enabled=not args.no_log)
+    print(f"[参数] arm={args.arm} max={args.max} confirm={args.confirm} sim={args.sim} clear_all={args.clear_all} dashboard={args.dashboard} dashboard_port={args.dashboard_port}")
+    if log_path:
+        print(f"[参数] log={log_path}")
+
+    run(
+        arm_pref=args.arm,
+        max_pick=args.max,
+        confirm=args.confirm,
+        sim=args.sim,
+        clear_all=args.clear_all,
+        empty_confirm_rounds=args.empty_confirm_rounds,
+    )
+
+
+if __name__ == "__main__":
+    main()
